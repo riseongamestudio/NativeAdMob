@@ -31,7 +31,7 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 
 ## Cài đặt
 
-**OpenUPM** (khuyên dùng): thêm registry OpenUPM với scope `com.riseon` và
+**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon`, và registry OpenUPM với scope
 `com.google` (để kéo được plugin Google Mobile Ads) vào `Packages/manifest.json`,
 rồi thêm package:
 
@@ -39,9 +39,14 @@ rồi thêm package:
 {
   "scopedRegistries": [
     {
-      "name": "package.openupm.com",
+      "name": "RiseOn",
+      "url": "https://upm.riseongamestudio.com",
+      "scopes": ["com.riseon"]
+    },
+    {
+      "name": "OpenUPM",
       "url": "https://package.openupm.com",
-      "scopes": ["com.google", "com.riseon"]
+      "scopes": ["com.google"]
     }
   ],
   "dependencies": {
