@@ -1,6 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     /// <summary>
     /// The C entry points of ROCover.mm.<br/>
     /// The two covers are kept apart the whole way down, because both can be up at once.<br/>

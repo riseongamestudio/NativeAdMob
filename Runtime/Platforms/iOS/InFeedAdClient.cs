@@ -1,7 +1,7 @@
-using System;
+﻿using System;
 using UnityEngine;
 
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     internal sealed class InFeedAdClient : IInFeedAdClient, INativeAdSharedHandlers {
         private readonly IInFeedAdCallbacks callbacks;
         private IntPtr handle;
@@ -22,19 +22,19 @@ namespace RiseOn.NativeAdMob.iOS {
 
             NativeAdBridge.ROInFeedAd_SetListener(
                 handle
-              , NativeAdBridge.OnLoadingStartedCallback
-              , NativeAdBridge.OnLoadingCompletedCallback
-              , NativeAdBridge.OnAdPaidCallback
-              , NativeAdBridge.OnSlotDisplayedCallback
-              , NativeAdBridge.OnSlotShowNotReadyCallback
-              , NativeAdBridge.OnSlotPresentationFailedCallback);
+              , NativeAdBridge.onLoadingStartedCallback
+              , NativeAdBridge.onLoadingCompletedCallback
+              , NativeAdBridge.onAdPaidCallback
+              , NativeAdBridge.onSlotDisplayedCallback
+              , NativeAdBridge.onSlotShowNotReadyCallback
+              , NativeAdBridge.onSlotPresentationFailedCallback);
         }
 
         public void ConfigureSlot(
             int slotIndex
           , Vector2Int positionPx
           , Vector2Int sizePx
-          , int roundCornerPx) {
+          , int roundCornerPx, int generation) {
             if (handle == IntPtr.Zero) return;
 
             NativeAdBridge.ROInFeedAd_Configure(
@@ -44,13 +44,14 @@ namespace RiseOn.NativeAdMob.iOS {
               , positionPx.y
               , sizePx.x
               , sizePx.y
-              , roundCornerPx);
+              , roundCornerPx
+              , generation);
         }
 
-        public void ShowSlot(int slotIndex) {
+        public void ShowSlot(int slotIndex, int generation) {
             if (handle == IntPtr.Zero) return;
 
-            NativeAdBridge.ROInFeedAd_Show(handle, slotIndex);
+            NativeAdBridge.ROInFeedAd_Show(handle, slotIndex, generation);
         }
 
         public void HideSlot(int slotIndex) {
@@ -103,8 +104,8 @@ namespace RiseOn.NativeAdMob.iOS {
             // for it, so it stops here rather than riding along unused.
             => callbacks.OnAdPaid(source, adUnitId, value, currencyCode);
 
-        internal void HandleSlotDisplayed(int slotIndex)
-            => callbacks.OnSlotDisplayed(slotIndex);
+        internal void HandleSlotDisplayed(int slotIndex, int generation)
+            => callbacks.OnSlotDisplayed(slotIndex, generation);
 
         internal void HandleSlotShowNotReady(int slotIndex)
             => callbacks.OnSlotShowNotReady(slotIndex);

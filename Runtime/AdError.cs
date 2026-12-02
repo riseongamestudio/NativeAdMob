@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     /// <summary>
     /// Why something failed.<br/>
     /// It is reported only on the failure events, so a caller never has to test a code to find out whether anything went wrong at all.

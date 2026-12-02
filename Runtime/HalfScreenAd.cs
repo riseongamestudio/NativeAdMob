@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace RiseOn.NativeAdMob {
@@ -7,8 +7,8 @@ namespace RiseOn.NativeAdMob {
     /// HeightRatio is the covered fraction.
     /// </summary>
     public sealed class HalfScreenAd : OverlayAd {
-        private const string DEFAULT_FORMAT = "NATIVE_HALF_SCREEN";
-        
+        private const string DefaultFormat = "NATIVE_HALF_SCREEN";
+
         [Serializable]
         public struct Settings {
             public string AdUnitId;
@@ -36,7 +36,7 @@ namespace RiseOn.NativeAdMob {
             public string Format {
                 // A struct cannot initialize a field, so the default lives in
                 // the reading of it rather than in an assignment.
-                readonly get => string.IsNullOrEmpty(format) ? DEFAULT_FORMAT : format;
+                readonly get => string.IsNullOrEmpty(format) ? DefaultFormat : format;
                 set => format = value;
             }
 

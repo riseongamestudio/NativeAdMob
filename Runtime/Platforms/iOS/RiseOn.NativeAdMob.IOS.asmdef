@@ -1,0 +1,21 @@
+{
+    "name": "RiseOn.NativeAdMob.IOS",
+    "rootNamespace": "RiseOn.NativeAdMob.IOS",
+    "references": [
+        "RiseOn.NativeAdMob"
+    ],
+    "includePlatforms": [
+        "iOS",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "ODIN_INSPECTOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

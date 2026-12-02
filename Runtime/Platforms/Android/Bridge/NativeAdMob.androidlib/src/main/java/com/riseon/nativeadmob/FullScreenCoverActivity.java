@@ -21,9 +21,8 @@ import android.window.OnBackInvokedDispatcher;
 // takes this cover down must not need C# on Unity's player loop to run. Hide
 // is reachable from any thread - it is a JNI call that posts to the Android
 // main looper, both of which are alive while Unity is stopped - but the CALL
-// has to come from somewhere still running. In this game that is
-// AdMaxProvider's onCompletedAnyThread callbacks, which fire on the SDK's own
-// thread rather than through UniTask.Post. Route a hide through the player
+// has to come from a callback that runs independently of the Unity player
+// loop, including display failures. Route a hide through the player
 // loop instead and the screen stays black forever: the cover stops the loop
 // that was going to take the cover away. Every path that ends a show has to
 // carry the any-thread hide, the display-FAILED ones included.

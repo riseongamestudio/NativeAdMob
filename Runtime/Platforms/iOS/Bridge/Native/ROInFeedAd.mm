@@ -126,7 +126,8 @@ static NSTimeInterval RONow(void) {
                     y:(CGFloat)yPt
                 width:(CGFloat)widthPt
                height:(CGFloat)heightPt
-          roundCorner:(CGFloat)roundCornerPt {
+          roundCorner:(CGFloat)roundCornerPt
+           generation:(int32_t)generation {
     [ROBaseAd runOnMainThread:^{
         if (self.released) {
             NSLog(@"%@: Configure ignored after Release", kROTag);
@@ -145,11 +146,11 @@ static NSTimeInterval RONow(void) {
                            y:yPt
                        width:widthPt
                       height:heightPt
-                 roundCorner:roundCornerPt];
+                 roundCorner:roundCornerPt generation:generation];
     }];
 }
 
-- (void)showSlot:(NSInteger)slotIndex {
+- (void)showSlot:(NSInteger)slotIndex generation:(int32_t)generation {
     if (self.released) return;
     [ROBaseAd runOnMainThread:^{
         if (self.released) return;
@@ -159,7 +160,7 @@ static NSTimeInterval RONow(void) {
             return;
         }
         ROInFeedAdSlot *slot = [self ro_slotAt:slotIndex operation:@"Show"];
-        if (slot != nil) [slot show];
+        if (slot != nil) [slot show:generation];
     }];
 }
 
@@ -300,9 +301,9 @@ static NSTimeInterval RONow(void) {
 
         self->_isAdLoading = NO;
         NSTimeInterval retryDelay = [self ro_scheduleNoFillRetry];
-        [self ro_notifyLoadingCompletedWithCode:(int32_t)error.code
+        [self ro_notifyLoadingCompletedWithCode:RONativeAdLoadFailureCode(error.code)
                                         message:[self ro_failureMessage:
-                                               error.localizedDescription
+                                               [NSString stringWithFormat:@"domain=%@ | code=%ld | %@", error.domain, (long)error.code, error.localizedDescription]
                                                              retryDelay:retryDelay]];
     }];
 }
@@ -494,11 +495,11 @@ static NSTimeInterval RONow(void) {
           , precision);
 }
 
-- (void)notifySlotDisplayed:(NSInteger)slotIndex {
+- (void)notifySlotDisplayed:(NSInteger)slotIndex generation:(int32_t)generation {
     ROInFeedAdListenerCallbacks callbacks =
             [self ro_currentInFeedCallbacks];
     if (callbacks.slotDisplayed == NULL) return;
-    callbacks.slotDisplayed(self.instanceId, (int32_t)slotIndex);
+    callbacks.slotDisplayed(self.instanceId, (int32_t)slotIndex, generation);
 }
 
 - (void)notifySlotShowNotReady:(NSInteger)slotIndex {

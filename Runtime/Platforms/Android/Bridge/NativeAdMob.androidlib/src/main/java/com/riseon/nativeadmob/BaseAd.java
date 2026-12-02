@@ -28,6 +28,10 @@ public abstract class BaseAd {
 
     protected BaseAd() {}
 
+    protected static int LoadFailureCode(int sdkCode) {
+        return sdkCode == 0 ? INTERNAL_LOAD_ERROR : sdkCode;
+    }
+
     protected final int NextLoadGeneration() {
         return loadGeneration.incrementAndGet();
     }

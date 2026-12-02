@@ -1,13 +1,12 @@
-using UnityEngine;
+﻿using UnityEngine;
 
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     internal static class AdPlatformBootstrap {
-        // This assembly only compiles into iOS builds, so it is the one
-        // platform present; install before any scene code constructs an ad.
+        // Install on the device before scene code constructs an ad.
         [RuntimeInitializeOnLoadMethod(
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Install() {
-            if (Application.platform != RuntimePlatform.IPhonePlayer) return;
+            if (Application.platform is not RuntimePlatform.IPhonePlayer) return;
 
             AdPlatformRegistry.Install(new AdPlatform());
         }

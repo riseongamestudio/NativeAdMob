@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseOn.NativeAdMob.Editor {
     internal static class AdPlatformBootstrap {

@@ -17,7 +17,7 @@ public interface InFeedAdListener {
       , double value
       , String currencyCode
       , int precision);
-    void OnSlotDisplayed(int slotIndex);
+    void OnSlotDisplayed(int slotIndex, int generation);
     void OnSlotShowNotReady(int slotIndex);
     void OnSlotPresentationFailed(
         int slotIndex

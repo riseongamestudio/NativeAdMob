@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     /// <summary>
     /// Where the countdown sits.<br/>
     /// Two of these are relative to the close button, so the pair can be placed with one decision instead of two.<br/>

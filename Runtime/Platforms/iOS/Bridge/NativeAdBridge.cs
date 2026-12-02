@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using AOT;
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     /// <summary>
     /// The C# side of the Obj-C++ bridge.<br/>
-    /// Native calls back through static trampolines (an IL2CPP requirement) that look the client up by its instance id and hand over; the core wrappers marshal to the Unity thread themselves.
+    /// Native calls back through static trampolines (an IL2CPP requirement) that look the client up by its instance id and hand over; callbacks keep the native thread. Callers must dispatch to the Unity player loop before using Unity APIs.
     /// </summary>
     internal static class NativeAdBridge {
         internal delegate void LoadingStartedDelegate(int instanceId);
@@ -37,7 +37,7 @@ namespace RiseOn.NativeAdMob.iOS {
           , [MarshalAs(UnmanagedType.I1)] bool adConsumed
           , int cachedCount);
         internal delegate void SlotDisplayedDelegate(
-            int instanceId, int slotIndex);
+            int instanceId, int slotIndex, int generation);
         internal delegate void SlotShowNotReadyDelegate(
             int instanceId, int slotIndex);
         internal delegate void SlotPresentationFailedDelegate(
@@ -67,10 +67,10 @@ namespace RiseOn.NativeAdMob.iOS {
           , int yPx
           , int widthPx
           , int heightPx
-          , int roundCornerPx);
+          , int roundCornerPx, int generation);
         [DllImport("__Internal")]
         internal static extern void ROInFeedAd_Show(
-            IntPtr handle, int slotIndex);
+            IntPtr handle, int slotIndex, int generation);
         [DllImport("__Internal")]
         internal static extern void ROInFeedAd_Hide(
             IntPtr handle, int slotIndex);
@@ -123,27 +123,27 @@ namespace RiseOn.NativeAdMob.iOS {
 
         // Static references keep the delegates alive while native code
         // still holds their function pointers.
-        internal static readonly LoadingStartedDelegate OnLoadingStartedCallback
+        internal static readonly LoadingStartedDelegate onLoadingStartedCallback
             = OnLoadingStarted;
-        internal static readonly LoadingCompletedDelegate OnLoadingCompletedCallback
+        internal static readonly LoadingCompletedDelegate onLoadingCompletedCallback
             = OnLoadingCompleted;
-        internal static readonly AdPaidDelegate OnAdPaidCallback = OnAdPaid;
-        internal static readonly DisplayedDelegate OnDisplayedCallback
+        internal static readonly AdPaidDelegate onAdPaidCallback = OnAdPaid;
+        internal static readonly DisplayedDelegate onDisplayedCallback
             = OnDisplayed;
         internal static readonly PresentationFailedDelegate
-            OnPresentationFailedCallback = OnPresentationFailed;
-        internal static readonly StateChangedDelegate OnStateChangedCallback
+            onPresentationFailedCallback = OnPresentationFailed;
+        internal static readonly StateChangedDelegate onStateChangedCallback
             = OnStateChanged;
-        internal static readonly ShowNotReadyDelegate OnShowNotReadyCallback
+        internal static readonly ShowNotReadyDelegate onShowNotReadyCallback
             = OnShowNotReady;
-        internal static readonly ShowCompletedDelegate OnShowCompletedCallback
+        internal static readonly ShowCompletedDelegate onShowCompletedCallback
             = OnShowCompleted;
-        internal static readonly SlotDisplayedDelegate OnSlotDisplayedCallback
+        internal static readonly SlotDisplayedDelegate onSlotDisplayedCallback
             = OnSlotDisplayed;
         internal static readonly SlotShowNotReadyDelegate
-            OnSlotShowNotReadyCallback = OnSlotShowNotReady;
+            onSlotShowNotReadyCallback = OnSlotShowNotReady;
         internal static readonly SlotPresentationFailedDelegate
-            OnSlotPresentationFailedCallback = OnSlotPresentationFailed;
+            onSlotPresentationFailedCallback = OnSlotPresentationFailed;
 
         private static readonly Dictionary<int, object> instances = new();
         private static readonly object registryLock = new();
@@ -232,9 +232,9 @@ namespace RiseOn.NativeAdMob.iOS {
                     showId, errorMessage, adConsumed, cachedCount);
 
         [MonoPInvokeCallback(typeof(SlotDisplayedDelegate))]
-        private static void OnSlotDisplayed(int instanceId, int slotIndex)
+        private static void OnSlotDisplayed(int instanceId, int slotIndex, int generation)
             => (Find(instanceId) as InFeedAdClient)
-                ?.HandleSlotDisplayed(slotIndex);
+                ?.HandleSlotDisplayed(slotIndex, generation);
 
         [MonoPInvokeCallback(typeof(SlotShowNotReadyDelegate))]
         private static void OnSlotShowNotReady(int instanceId, int slotIndex)

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/NativeAdMob",
+  "packages": [
+    {
+      "name": "com.riseon.nativeadmob",
+      "path": ".",
+      "namespace": "RiseOn.NativeAdMob"
+    }
+  ]
+}

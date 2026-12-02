@@ -101,6 +101,7 @@ final class InFeedAdSlot {
     private DisplayEntry activeEntry;
     private DisplayEntry materializingEntry;
     private long lastSwapAtMs = NO_VISIBLE_TIMER;
+    private int showGeneration;
     private boolean configured;
     private boolean visibleRequested;
     private int layoutFailStreak;
@@ -123,7 +124,8 @@ final class InFeedAdSlot {
           , int yPx
           , int widthPx
           , int heightPx
-          , int roundCornerPx) {
+          , int roundCornerPx, int generation) {
+        showGeneration = generation;
         SlotRect newRect = new SlotRect(
                 xPx, yPx, widthPx, heightPx, roundCornerPx);
         boolean rectChanged = configured && !HasSameRect(rect, newRect);
@@ -160,7 +162,8 @@ final class InFeedAdSlot {
         ScheduleEntryExpiry();
     }
 
-    void Show() {
+    void Show(int generation) {
+        showGeneration = generation;
         ShowCore();
         // The entry on screen ages like any other. Re-armed after every
         // show, because a slot that stays open - a popup left up while the
@@ -218,6 +221,7 @@ final class InFeedAdSlot {
     }
 
     void Hide() {
+        showGeneration = 0;
         if (owner.released) return;
 
         visibleRequested = false;
@@ -427,7 +431,7 @@ final class InFeedAdSlot {
             PauseVisibleTimer(entry);
         }
         ScheduleWatchdog();
-        owner.NotifySlotDisplayed(index);
+        owner.NotifySlotDisplayed(index, showGeneration);
         ScheduleRefresh();
     }
 

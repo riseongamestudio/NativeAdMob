@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     internal struct OverlayAdSettings {
         public string        AdUnitId;
         public bool          FullScreen;

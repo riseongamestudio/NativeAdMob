@@ -1,12 +1,12 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Android;
 
 namespace RiseOn.NativeAdMob.Android {
     internal sealed class CoverPlatform : ICoverPlatform {
         // One Java class per role, exactly as on this side.
-        private const string FULL_SCREEN_CLASS =
+        private const string FullScreenClass =
                 "com.riseon.nativeadmob.FullScreenCover";
-        private const string HALF_SCREEN_CLASS =
+        private const string HalfScreenClass =
                 "com.riseon.nativeadmob.HalfScreenCover";
 
         private readonly object javaStateLock = new();
@@ -39,14 +39,14 @@ namespace RiseOn.NativeAdMob.Android {
 
         private void CallFullScreen(string methodName, params object[] parameters) {
             lock (javaStateLock) {
-                fullScreenClass ??= new(FULL_SCREEN_CLASS);
+                fullScreenClass ??= new(FullScreenClass);
                 fullScreenClass.CallStatic(methodName, parameters);
             }
         }
 
         private void CallHalfScreen(string methodName, params object[] parameters) {
             lock (javaStateLock) {
-                halfScreenClass ??= new(HALF_SCREEN_CLASS);
+                halfScreenClass ??= new(HalfScreenClass);
                 halfScreenClass.CallStatic(methodName, parameters);
             }
         }

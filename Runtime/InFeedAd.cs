@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -8,8 +8,8 @@ namespace RiseOn.NativeAdMob {
     /// Index it to get an Item - a stateless handle over one slot - and call Show/Hide/SetPosition there; everything unit-wide (settings, events, disposal) lives here.
     /// </summary>
     public sealed class InFeedAd : BaseAd, IInFeedAdCallbacks {
-        private const int MAX_SLOT_COUNT = 8;
-        private const string FORMAT = "NATIVE_IN_FEED";
+        private const int MaxSlotCount = 8;
+        private const string AdFormat = "NATIVE_IN_FEED";
 
         [Serializable]
         public struct Settings {
@@ -58,6 +58,7 @@ namespace RiseOn.NativeAdMob {
         private bool            initialized;
         private int             roundCornerPx;
         private readonly Action[] pendingOnDisplayed;
+        private readonly int[] slotGenerations;
         private IInFeedAdClient client;
 
         public int SlotCount => items.Length;
@@ -95,30 +96,29 @@ namespace RiseOn.NativeAdMob {
             roundCornerPx = cornerPx;
             for (var i = 0; i < items.Length; ++i) {
                 pendingOnDisplayed[i] = null;
-                client?.ConfigureSlot(i, default, sizePx, cornerPx);
+                client.ConfigureSlot(i, default, sizePx, cornerPx, ++slotGenerations[i]);
             }
             initialized = true;
         }
 
-        public InFeedAd(in Settings settings) : base(settings.AdUnitId, FORMAT) {
-            if (settings.SlotCount < 1 || settings.SlotCount > MAX_SLOT_COUNT) {
+        public InFeedAd(in Settings settings) : base(settings.AdUnitId, AdFormat) {
+            if (settings.SlotCount < 1 || settings.SlotCount > MaxSlotCount) {
                 throw new ArgumentOutOfRangeException(
                     nameof(settings)
                   , settings.SlotCount
-                  , $"SlotCount must be within [1, {MAX_SLOT_COUNT}].");
+                  , $"SlotCount must be within [1, {MaxSlotCount}].");
             }
 
             items = new Item[settings.SlotCount];
             for (var i = 0; i < items.Length; ++i) items[i] = new Item(this, i);
             pendingOnDisplayed = new Action[items.Length];
+            slotGenerations = new int[items.Length];
             roundCornerPx = Mathf.Max(0, settings.RoundCornerPx);
 
             var platform = AdPlatformRegistry.Installed;
             if (platform == null) {
-                Debug.Log(
-                    $"{nameof(InFeedAd)} is not supported on "
-                    + Application.platform);
-                return;
+                throw new InvalidOperationException(
+                    $"NativeAdMob platform bootstrap is missing on {Application.platform}.");
             }
             client = platform.CreateInFeed(settings, this);
         }
@@ -129,7 +129,7 @@ namespace RiseOn.NativeAdMob {
                 if (WarnIfNotInitialized(nameof(Item.Show))) return;
 
                 pendingOnDisplayed[slotIndex] = onDisplayed;
-                client?.ShowSlot(slotIndex);
+                client.ShowSlot(slotIndex, ++slotGenerations[slotIndex]);
             }
         }
 
@@ -139,7 +139,8 @@ namespace RiseOn.NativeAdMob {
                 if (!initialized) return;
 
                 pendingOnDisplayed[slotIndex] = null;
-                client?.HideSlot(slotIndex);
+                ++slotGenerations[slotIndex];
+                client.HideSlot(slotIndex);
             }
         }
 
@@ -172,8 +173,8 @@ namespace RiseOn.NativeAdMob {
             => DispatchFromNative(
                 () => RaiseAdPaid(source, adUnitId, value, currencyCode));
 
-        void IInFeedAdCallbacks.OnSlotDisplayed(int slotIndex)
-            => DispatchFromNative(() => HandleSlotDisplayed(slotIndex));
+        void IInFeedAdCallbacks.OnSlotDisplayed(int slotIndex, int generation)
+            => DispatchFromNative(() => HandleSlotDisplayed(slotIndex, generation));
 
         void IInFeedAdCallbacks.OnSlotShowNotReady(int slotIndex)
             => DispatchFromNative(
@@ -202,12 +203,13 @@ namespace RiseOn.NativeAdMob {
             return true;
         }
 
-        private void HandleSlotDisplayed(int slotIndex) {
+        private void HandleSlotDisplayed(int slotIndex, int generation) {
             Action onDisplayed;
             lock (nativeAdStateLock) {
                 if (releasedManaged
                  || slotIndex < 0
-                 || slotIndex >= pendingOnDisplayed.Length)
+                 || slotIndex >= pendingOnDisplayed.Length
+                 || generation != slotGenerations[slotIndex])
                     return;
 
                 onDisplayed = pendingOnDisplayed[slotIndex];

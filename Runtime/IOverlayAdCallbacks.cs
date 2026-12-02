@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     internal interface IOverlayAdCallbacks {
         void OnLoadingCompleted(
             int errorCode

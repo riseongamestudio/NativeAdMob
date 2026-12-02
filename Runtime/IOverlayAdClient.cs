@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     internal interface IOverlayAdClient {
         void SetClose(in CloseSettings controls);
         void Load();

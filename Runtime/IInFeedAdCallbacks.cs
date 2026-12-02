@@ -1,5 +1,5 @@
-namespace RiseOn.NativeAdMob {
-    // Callbacks may arrive on any thread; the wrapper marshals and gates.
+﻿namespace RiseOn.NativeAdMob {
+    // Callbacks may arrive on any thread; the wrapper preserves the native thread and gates disposal.
     internal interface IInFeedAdCallbacks {
         void OnLoadingCompleted(
             int errorCode
@@ -11,7 +11,7 @@ namespace RiseOn.NativeAdMob {
           , string adUnitId
           , double value
           , string currencyCode);
-        void OnSlotDisplayed(int slotIndex);
+        void OnSlotDisplayed(int slotIndex, int generation);
         void OnSlotShowNotReady(int slotIndex);
         void OnSlotDisplayFailed(
             int slotIndex, int errorCode, string errorMessage);

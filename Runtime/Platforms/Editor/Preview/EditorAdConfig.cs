@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace RiseOn.NativeAdMob.Editor {
     internal sealed class EditorAdConfig {
-        private const float DEFAULT_HEIGHT_RATIO      = 0.5f;
+        private const float DefaultHeightRatio      = 0.5f;
 
         internal string                    AdUnitId          { get; }
         internal EditorAdMode Mode              { get; }
@@ -54,7 +54,7 @@ namespace RiseOn.NativeAdMob.Editor {
                     : EditorAdMode.Collapsible
               , fullScreen
               , controls
-              , ResolveRatio(heightRatio, DEFAULT_HEIGHT_RATIO)
+              , ResolveRatio(heightRatio, DefaultHeightRatio)
               , backgroundColor
               , 0
               , default

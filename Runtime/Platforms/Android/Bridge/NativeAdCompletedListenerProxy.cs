@@ -1,15 +1,15 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace RiseOn.NativeAdMob.Android {
     internal sealed class NativeAdCompletedListenerProxy : AndroidJavaProxy {
-        private const string JAVA_LISTENER_CLASS_NAME = "com.riseon.nativeadmob.NativeAdCompletedListener";
+        private const string JavaListenerClassName = "com.riseon.nativeadmob.NativeAdCompletedListener";
 
         private readonly Action<string, bool, int> onAdCompleted;
 
         internal NativeAdCompletedListenerProxy(
             Action<string, bool, int> onAdCompleted)
-            : base(JAVA_LISTENER_CLASS_NAME) {
+            : base(JavaListenerClassName) {
             this.onAdCompleted = onAdCompleted;
         }
 

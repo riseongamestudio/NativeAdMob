@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     public readonly struct AdInfo {
         public readonly string Source;
         public readonly string UnitId;
@@ -6,7 +6,7 @@ namespace RiseOn.NativeAdMob {
         public readonly double Value;
         public readonly string Currency;
 
-        public AdInfo(
+        internal AdInfo(
             string source
           , string unitId
           , string format

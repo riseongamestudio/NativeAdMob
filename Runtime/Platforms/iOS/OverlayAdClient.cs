@@ -1,6 +1,6 @@
-using System;
+﻿using System;
 
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     internal sealed class OverlayAdClient : IOverlayAdClient, INativeAdSharedHandlers {
         private readonly IOverlayAdCallbacks callbacks;
         private IntPtr handle;
@@ -28,13 +28,13 @@ namespace RiseOn.NativeAdMob.iOS {
               , settings.Close.RedirectOnClose);
             NativeAdBridge.ROOverlayAd_SetListener(
                 handle
-              , NativeAdBridge.OnLoadingStartedCallback
-              , NativeAdBridge.OnLoadingCompletedCallback
-              , NativeAdBridge.OnAdPaidCallback
-              , NativeAdBridge.OnDisplayedCallback
-              , NativeAdBridge.OnPresentationFailedCallback
-              , NativeAdBridge.OnStateChangedCallback
-              , NativeAdBridge.OnShowNotReadyCallback);
+              , NativeAdBridge.onLoadingStartedCallback
+              , NativeAdBridge.onLoadingCompletedCallback
+              , NativeAdBridge.onAdPaidCallback
+              , NativeAdBridge.onDisplayedCallback
+              , NativeAdBridge.onPresentationFailedCallback
+              , NativeAdBridge.onStateChangedCallback
+              , NativeAdBridge.onShowNotReadyCallback);
         }
 
         public void SetClose(in CloseSettings controls) {
@@ -64,7 +64,7 @@ namespace RiseOn.NativeAdMob.iOS {
             NativeAdBridge.ROOverlayAd_Show(
                 handle
               , showId
-              , NativeAdBridge.OnShowCompletedCallback);
+              , NativeAdBridge.onShowCompletedCallback);
         }
 
         public void Hide() {

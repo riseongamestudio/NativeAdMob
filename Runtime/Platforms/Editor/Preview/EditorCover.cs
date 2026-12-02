@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace RiseOn.NativeAdMob.Editor {
@@ -11,8 +11,8 @@ namespace RiseOn.NativeAdMob.Editor {
     // because the device's cover is not part of any scene either - a cover
     // raised over a level change is still up when the next level arrives.
     internal sealed class EditorCover : MonoBehaviour {
-        private const string AREA_OBJECT_NAME = "Area";
-        private const float FULL_HEIGHT_RATIO = 1f;
+        private const string AreaObjectName = "Area";
+        private const float FullHeightRatio = 1f;
 
         private Image area;
         private bool holdsPause;
@@ -34,7 +34,7 @@ namespace RiseOn.NativeAdMob.Editor {
             canvas.sortingOrder = sortingOrder;
 
             var areaObject = new GameObject(
-                AREA_OBJECT_NAME
+                AreaObjectName
               , typeof(RectTransform)
               , typeof(CanvasRenderer)
               , typeof(Image));
@@ -54,7 +54,7 @@ namespace RiseOn.NativeAdMob.Editor {
         }
 
         internal void ApplyFullScreen(Color color) {
-            Apply(color, FULL_HEIGHT_RATIO);
+            Apply(color, FullHeightRatio);
         }
 
         // Measured from the bottom edge, as the device measures it.

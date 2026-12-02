@@ -1,13 +1,13 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace RiseOn.NativeAdMob {
     /// <summary>
-    /// Shared spine of one native ad wrapper: the release gate, the native-to-Unity marshalling, and the unit-level events every format raises.<br/>
-    /// Each format keeps its state machine here in the core and talks to its platform through an internal client created by the one platform assembly present in the build.
+    /// Shares the release gate and unit-level events while preserving the native callback thread.<br/>
+    /// Callers must dispatch to the Unity main thread before using Unity APIs that require it.
     /// </summary>
     public abstract class BaseAd {
-        private const int LOAD_SUCCESS_CODE = 0;
+        private const int LoadSuccessCode = 0;
 
         private protected readonly object nativeAdStateLock = new();
         private protected bool releasedManaged;
@@ -39,7 +39,7 @@ namespace RiseOn.NativeAdMob {
 
         // Native calls back on its own thread and this pack leaves it
         // there, the way the AdMob SDK does: a listener that needs Unity's
-        // thread says so itself. Marshalling here would push every caller a
+        // thread says so itself. Marshaling here would push every caller a
         // frame late whether they needed it or not.
         private protected void DispatchFromNative(Action callback) {
             lock (nativeAdStateLock) {
@@ -56,7 +56,7 @@ namespace RiseOn.NativeAdMob {
           , string errorMessage
           , int cachedCount
           , int cacheSize) {
-            if (errorCode is LOAD_SUCCESS_CODE) {
+            if (errorCode is LoadSuccessCode) {
                 var loaded = OnAdLoaded;
                 if (loaded == null) return;
 

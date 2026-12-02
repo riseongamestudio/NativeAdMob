@@ -32,8 +32,9 @@ NSTimeInterval ROInFeedBackoffDelay(
                      y:(CGFloat)yPt
                  width:(CGFloat)widthPt
                 height:(CGFloat)heightPt
-           roundCorner:(CGFloat)roundCornerPt;
-- (void)show;
+           roundCorner:(CGFloat)roundCornerPt
+            generation:(int32_t)generation;
+- (void)show:(int32_t)generation;
 - (void)hide;
 - (void)setPositionX:(CGFloat)xPt y:(CGFloat)yPt;
 - (void)releaseOnMain;
@@ -57,7 +58,7 @@ NSTimeInterval ROInFeedBackoffDelay(
 - (float)slotBackgroundColor;
 - (NSString *)unitAdUnitId;
 - (NSInteger)noFillStreak;
-- (void)notifySlotDisplayed:(NSInteger)slotIndex;
+- (void)notifySlotDisplayed:(NSInteger)slotIndex generation:(int32_t)generation;
 - (void)notifySlotShowNotReady:(NSInteger)slotIndex;
 - (void)notifySlotPresentationFailed:(NSInteger)slotIndex
                                 code:(int32_t)errorCode

@@ -5,8 +5,8 @@
 //
 // Threading: every function may be called from Unity's thread; the native
 // side hops to the main thread itself, exactly as the Java side posts to its
-// main Handler. Callbacks may arrive on any thread; the C# proxies marshal
-// them through MobileAdsEventExecutor, the same way the Android proxies do.
+// main Handler. Callbacks retain the native thread; callers dispatch to
+// the Unity player loop when they need Unity APIs.
 //
 // Handles: Create returns a retained opaque handle. Release both tears the
 // ad down and balances the retain; no call is valid on a handle after it.
@@ -18,6 +18,12 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+
+// Every SDK failure stays nonzero after narrowing to the bridge's code width.
+static inline int32_t RONativeAdLoadFailureCode(int64_t sdkCode) {
+    int32_t code = (int32_t)sdkCode;
+    return code == 0 ? -1 : code;
+}
 
 #ifdef __cplusplus
 extern "C" {
@@ -70,7 +76,8 @@ typedef void (*RONativeAdShowCompletedCallback)(
 // one is speaking.
 typedef void (*ROInFeedAdSlotDisplayedCallback)(
         int32_t instanceId
-      , int32_t slotIndex);
+      , int32_t slotIndex
+      , int32_t generation);
 typedef void (*ROInFeedAdSlotShowNotReadyCallback)(
         int32_t instanceId
       , int32_t slotIndex);
@@ -108,8 +115,9 @@ void ROInFeedAd_Configure(
       , int32_t yPx
       , int32_t widthPx
       , int32_t heightPx
-      , int32_t roundCornerPx);
-void ROInFeedAd_Show(void* handle, int32_t slotIndex);
+      , int32_t roundCornerPx
+      , int32_t generation);
+void ROInFeedAd_Show(void* handle, int32_t slotIndex, int32_t generation);
 void ROInFeedAd_Hide(void* handle, int32_t slotIndex);
 void ROInFeedAd_SetPosition(
         void* handle

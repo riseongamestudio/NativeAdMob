@@ -33,9 +33,8 @@ static NSString *const kROTag = @"Cover";
 //
 // The pause is the whole point of the full-screen cover, and it is also what
 // makes it sharp: a paused Unity runs no C#, and Hide IS a C# call. Whatever
-// ends a show has to reach Hide from a thread that is still moving - in this
-// game, AdMaxProvider's onCompletedAnyThread callbacks, which fire on the
-// SDK's own thread instead of going through the player loop. Route a hide
+// ends a show has to reach Hide from a callback that runs independently of
+// the Unity player loop, including display failures. Route a hide
 // through the player loop while this cover is up and the screen stays black
 // for good. The Android side carries the same rule and the same warning.
 //
@@ -130,7 +129,7 @@ void ROCover_SetAdWantsPause(BOOL wantsPause) {
     ROApplyPause();
 }
 
-#pragma mark - Colour
+#pragma mark - Color
 
 static UIColor *ROColorFromArgb(int32_t argb) {
     uint32_t value = (uint32_t)argb;

@@ -17,7 +17,7 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
   - [Màn che](#màn-che)
   - [Ô in-feed](#ô-in-feed)
   - [Trong Editor](#trong-editor)
-- [Tài liệu chi tiết](#tài-liệu-chi-tiết)
+- [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -25,7 +25,8 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 
 | Phụ thuộc | Cách có | Dùng cho |
 |---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
+| Unity 6000.3 trở lên | Unity Hub | Developer dùng phiên bản Unity tối thiểu của pack |
+| Odin Inspector | Developer cài bản có giấy phép từ Sirenix | Mọi assembly của pack yêu cầu Odin; Requirements báo lỗi khi thiếu |
 | `com.google.ads.mobile` 11.5.0 | Tự cài theo `package.json` (trên OpenUPM cần scope `com.google`) | Plugin Google Mobile Ads cho Unity. Plugin này mang theo SDK native (Android `play-services-ads`, iOS pod `Google-Mobile-Ads-SDK`) |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | Bản xem trước trong Editor |
 
@@ -35,6 +36,7 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 `com.google` (để kéo được plugin Google Mobile Ads) vào `Packages/manifest.json`,
 rồi thêm package:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -54,15 +56,29 @@ rồi thêm package:
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: *Package Manager → + → Add package from git URL*:
 
 ```
-https://github.com/riseongamestudio/NativeAdMob.git#v1.0.3
+https://github.com/riseongamestudio/NativeAdMob.git
 ```
 
 Cài bằng git thì plugin Google Mobile Ads vẫn phải lấy được từ một registry (vd.
 OpenUPM như trên), vì Package Manager không tự kéo phụ thuộc qua git.
+
+**Thư mục local**: developer thêm package trong `Packages/manifest.json`:
+
+```json
+{
+  "dependencies": {
+    "com.riseon.nativeadmob": "file:D:/path/to/NativeAdMob"
+  }
+}
+```
+
+Developer giữ cấu hình registry cho dependency khi cài từ thư mục local.
+Người nâng cấp đọc thay đổi API trong [CHANGELOG.md](CHANGELOG.md).
 
 ## Tổng quan
 
@@ -74,8 +90,9 @@ OpenUPM như trên), vì Package Manager không tự kéo phụ thuộc qua git.
 | Màn che | `FullScreenCover`, `HalfScreenCover` | Màn trơn che khoảng giữa các ad |
 
 Ad được vẽ bằng view native của hệ điều hành, đè lên Unity. Assembly core giữ API
-và máy trạng thái; ba assembly nền tảng (Android, iOS, Editor) mỗi cái chỉ biên
-dịch cho nền tảng của nó và tự cắm vào core lúc khởi động. Pack chỉ lo nạp và
+và máy trạng thái. Ba assembly nền tảng (Android, IOS, Editor) được biên dịch
+trong Editor; player chỉ nhận implementation đúng nền tảng và tự cắm vào core
+lúc khởi động. Pack chỉ lo nạp và
 hiển thị; chính sách của game (gói bỏ quảng cáo, tần suất, remote config) nằm ở
 phía game, trước khi gọi pack.
 
@@ -153,7 +170,7 @@ feed[0].Hide();                                                          // khi 
 Editor vẽ bản xem trước bằng uGUI. Canvas của game phải nằm dưới cả thang sorting
 order của pack (`-5` trở xuống). Chi tiết: [Runtime/Platforms/Editor/README.md](Runtime/Platforms/Editor/README.md).
 
-## Tài liệu chi tiết
+## Thành phần
 
 | Tài liệu | Nội dung |
 |---|---|

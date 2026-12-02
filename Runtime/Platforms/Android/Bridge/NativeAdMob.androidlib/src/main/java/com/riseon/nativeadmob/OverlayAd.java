@@ -624,9 +624,9 @@ public final class OverlayAd extends BaseAd {
                             NotifyCurrentState();
                             long retryDelayMs = ScheduleNoFillRetry();
                             NotifyLoadingCompleted(
-                                    error.getCode()
+                                    LoadFailureCode(error.getCode())
                                   , BuildFailureMessage(
-                                        error.getMessage()
+                                        "domain=" + error.getDomain() + " | code=" + error.getCode() + " | " + error.getMessage()
                                       , retryDelayMs));
                         }
 

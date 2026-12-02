@@ -192,11 +192,10 @@ public final class OverlayAdActivity extends Activity {
         // production: IllegalStateException "Only fullScreen opaque
         // activities can request orientation", 7 users. On API 26 the
         // request is skipped; a translucent activity there follows the
-        // orientation of the opaque activity beneath it - the portrait
-        // game - so the ad stays portrait either way.
+        // orientation of the host activity beneath it, including landscape.
         if (Build.VERSION.SDK_INT != Build.VERSION_CODES.O) {
             setRequestedOrientation(
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    ActivityInfo.SCREEN_ORIENTATION_BEHIND);
         }
         ConfigureActivityTransitions(this);
         RegisterBackCallback();

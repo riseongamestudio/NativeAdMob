@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,156 +16,154 @@ namespace RiseOn.NativeAdMob.Editor {
           , Roomy
         }
 
-        private const string AD_OBJECT_NAME            = "Native Editor Ad";
-        private const string BUILT_IN_FONT_NAME        = "LegacyRuntime.ttf";
-        private const string AD_ATTRIBUTION_TEXT       = "Ad";
-        private const string AD_CHOICES_TEXT           = "AdChoices";
-        private const string HEADLINE_TEXT             = "Native Editor Ad";
-        private const string ADVERTISER_TEXT           = "Google Mobile Ads placeholder";
-        private const string STAR_RATING_TEXT          = "★★★★☆  4.0";
-        private const string BODY_TEXT                 = "This GameObject previews the native ad layout in the Unity Editor.";
-        private const string CALL_TO_ACTION_TEXT       = "Install";
-        private const string IMAGE_MEDIA_TEXT          = "IMAGE MEDIA";
-        private const string FLEXIBLE_MEDIA_TEXT       = "IMAGE / VIDEO MEDIA";
-        private const string CLICK_LOG_TEXT            = "Native ad preview click";
-        private const string TEST_AD_CLICK_URL         = "https://google.com";
-        private const string AD_CHOICES_URL            = "https://support.google.com/My-Ad-Center-Help/answer/12155764";
-        private const string AD_CHOICES_CLICK_LOG_TEXT = "Native AdChoices preview click";
-        private const string PANEL_OBJECT_NAME         = "Native Ad Panel";
-        private const string BACKDROP_OBJECT_NAME      = "Backdrop";
-        private const string CONTENT_AREA_OBJECT_NAME  = "Content Area";
-        private const string CONTENT_OBJECT_NAME       = "Content";
-        private const string DETAILS_OBJECT_NAME       = "Details";
-        private const string IDENTITY_ROW_OBJECT_NAME  = "Identity Row";
-        private const string IDENTITY_TEXT_OBJECT_NAME = "Identity Text";
-        private const string ICON_OBJECT_NAME          = "Icon";
-        private const string ICON_TEXT                 = "APP";
-        private const string MEDIA_OBJECT_NAME         = "Media";
-        private const string SCRIM_OBJECT_NAME         = "Scrim";
-        private const string CLOSE_OBJECT_NAME         = "Close";
-        private const string COUNTDOWN_OBJECT_NAME     = "Countdown";
-        // U+2715, the mark the device draws. U+00D7 - the multiplication
-        // sign that used to stand here - is a maths operator: thinner, and
-        // sitting on the maths axis rather than centered in its box.
-        private const string CLOSE_TEXT                = "✕";
+        private const string AdObjectName            = "Native Editor Ad";
+        private const string BuiltInFontName        = "LegacyRuntime.ttf";
+        private const string AdAttributionText       = "Ad";
+        private const string AdChoicesText           = "AdChoices";
+        private const string HeadlineText             = "Native Editor Ad";
+        private const string AdvertiserText           = "Google Mobile Ads placeholder";
+        private const string StarRatingText          = "★★★★☆  4.0";
+        private const string BodyText                 = "This GameObject previews the native ad layout in the Unity Editor.";
+        private const string CallToActionText       = "Install";
+        private const string ImageMediaText          = "IMAGE MEDIA";
+        private const string FlexibleMediaText       = "IMAGE / VIDEO MEDIA";
+        private const string ClickLogText            = "Native ad preview click";
+        private const string TestAdClickUrl         = "https://google.com";
+        private const string AdChoicesUrl            = "https://support.google.com/My-Ad-Center-Help/answer/12155764";
+        private const string AdChoicesClickLogText = "Native AdChoices preview click";
+        private const string PanelObjectName         = "Native Ad Panel";
+        private const string BackdropObjectName      = "Backdrop";
+        private const string ContentAreaObjectName  = "Content Area";
+        private const string ContentObjectName       = "Content";
+        private const string DetailsObjectName       = "Details";
+        private const string IdentityRowObjectName  = "Identity Row";
+        private const string IdentityTextObjectName = "Identity Text";
+        private const string IconObjectName          = "Icon";
+        private const string IconText                 = "APP";
+        private const string MediaObjectName         = "Media";
+        private const string ScrimObjectName         = "Scrim";
+        private const string CloseObjectName         = "Close";
+        private const string CountdownObjectName     = "Countdown";
+        // U+2715 matches the device mark. U+00D7 is a thinner mathematical
+        // operator centered on the mathematical axis rather than in its box.
+        private const string CloseText                = "✕";
 
-        // The device spends 5dp a side, not the 20dp gutters an early build
-        // had - and only on text: the media bleeds edge to edge.
-        private const int CONTENT_HORIZONTAL_PADDING_DP     = 5;
-        private const int CONTENT_SPACING_DP                = 4;
+        // Text keeps 5dp side padding; media extends edge to edge.
+        private const int ContentHorizontalPaddingDp     = 5;
+        private const int ContentSpacingDp                = 4;
         // The device's control strip: CONTROL_STRIP_HEIGHT_DP on Android,
         // kROControlStripHeight on iOS. Both are 30.
-        private const int CONTROL_SIZE_DP                   = 30;
-        private const int CONTROL_BADGE_SPACING_DP          = 2;
+        private const int ControlSizeDp                   = 30;
+        private const int ControlBadgeSpacingDp          = 2;
         // The mark Google draws in the corner. The Java side only reserves
         // room for it and never paints, so this is the preview's own
         // assumption: the AdChoices asset is a 15dp glyph, while the 24dp
         // square and 76px width the reserve asks for are the overlay's touch
         // area, not the drawing.
-        private const int AD_CHOICES_SIZE_DP                = 15;
+        private const int AdChoicesSizeDp                = 15;
         // The device keeps close and timer this far from the right edge, as
         // a flat number: RIGHT_CONTROL_INSET_DP on Android. Deriving it from
         // the AdChoices size would push the controls further out every time
         // that assumption changed.
-        private const int CONTROL_RIGHT_INSET_DP            = 18;
-        private const int ATTRIBUTION_WIDTH_DP              = 24;
-        private const int CONTROL_LEFT_INSET_DP =
-                ATTRIBUTION_WIDTH_DP
-              + CONTROL_BADGE_SPACING_DP;
-        private const int ATTRIBUTION_HEIGHT_DP             = 18;
-        private const int ATTRIBUTION_FONT_SIZE             = 10;
-        private const int ICON_SIZE_DP                      = 36;
-        private const int ICON_GAP_DP                       = 8;
-        private const int ICON_FONT_SIZE                    = 10;
-        private const float MAX_ICON_ROW_WIDTH_RATIO        = 0.33f;
-        private const int MEDIA_MIN_SIZE_DP                 = 120;
-        private const float SCRIM_ALPHA                     = 0.7f;
+        private const int ControlRightInsetDp            = 18;
+        private const int AttributionWidthDp              = 24;
+        private const int ControlLeftInsetDp =
+                AttributionWidthDp
+              + ControlBadgeSpacingDp;
+        private const int AttributionHeightDp             = 18;
+        private const int AttributionFontSize             = 10;
+        private const int IconSizeDp                      = 36;
+        private const int IconGapDp                       = 8;
+        private const int IconFontSize                    = 10;
+        private const float MaxIconRowWidthRatio        = 0.33f;
+        private const int MediaMinSizeDp                 = 120;
+        private const float ScrimAlpha                     = 0.7f;
         // The device rule verbatim: a headline line beside an icon keeps at
         // least this width, otherwise the icon stands alone and the text
         // takes the full width below it.
-        private const int MIN_ICON_ROW_TEXT_WIDTH_DP        = 72;
-        private const int IN_FEED_CTA_MIN_HEIGHT_DP         = 18;
-        private const int IN_FEED_CTA_MAX_HEIGHT_DP         = 36;
-        private const int IN_FEED_COMPACT_FONT_SIZE         = 12;
-        private const int IN_FEED_SECONDARY_FONT_SIZE       = 10;
-        private const float IN_FEED_TEXT_HEIGHT_MULTIPLIER  = 1.2f;
-        private const int IN_FEED_CTA_MIN_FONT_SIZE         = 10;
-        private const int IN_FEED_ATTRIBUTION_MIN_FONT_SIZE = 5;
-        private const int MIN_BADGE_SIZE_PX                 = 15;
-        private const int IN_FEED_REGULAR_SHORT_SIDE_DP     = 150;
-        private const int IN_FEED_ROOMY_SHORT_SIDE_DP       = 280;
-        private const int IN_FEED_COMPACT_ICON_DP           = 24;
-        private const int IN_FEED_REGULAR_ICON_DP           = 36;
-        private const int IN_FEED_ROOMY_ICON_DP             = 48;
-        private const int IN_FEED_COMPACT_GAP_DP            = 1;
-        private const int IN_FEED_REGULAR_GAP_DP            = 3;
-        private const int IN_FEED_ROOMY_GAP_DP              = 5;
-        private const int FULLSCREEN_HEADLINE_FONT_SIZE     = 18;
-        private const int COMPACT_HEADLINE_FONT_SIZE        = 15;
-        private const int ADVERTISER_FONT_SIZE              = 12;
-        private const int RATING_FONT_SIZE                  = 12;
-        private const int BODY_FONT_SIZE                    = 13;
-        private const int MEDIA_LABEL_FONT_SIZE             = 15;
+        private const int MinIconRowTextWidthDp        = 72;
+        private const int InFeedCtaMinHeightDp         = 18;
+        private const int InFeedCtaMaxHeightDp         = 36;
+        private const int InFeedCompactFontSize         = 12;
+        private const int InFeedSecondaryFontSize       = 10;
+        private const float InFeedTextHeightMultiplier  = 1.2f;
+        private const int InFeedCtaMinFontSize         = 10;
+        private const int InFeedAttributionMinFontSize = 5;
+        private const int MinBadgeSizePx                 = 15;
+        private const int InFeedRegularShortSideDp     = 150;
+        private const int InFeedRoomyShortSideDp       = 280;
+        private const int InFeedCompactIconDp           = 24;
+        private const int InFeedRegularIconDp           = 36;
+        private const int InFeedRoomyIconDp             = 48;
+        private const int InFeedCompactGapDp            = 1;
+        private const int InFeedRegularGapDp            = 3;
+        private const int InFeedRoomyGapDp              = 5;
+        private const int FullscreenHeadlineFontSize     = 18;
+        private const int CompactHeadlineFontSize        = 15;
+        private const int AdvertiserFontSize              = 12;
+        private const int RatingFontSize                  = 12;
+        private const int BodyFontSize                    = 13;
+        private const int MediaLabelFontSize             = 15;
         // The device's own numbers, not a size that merely looks close:
         // OverlayAdContentView draws these at CLOSE_TEXT_SIZE_SP 20 and
         // COUNTDOWN_TEXT_SIZE_SP 18 inside a 30dp box. This canvas works in
         // dp already, so sp carries over unchanged. Close is deliberately
         // the larger of the two - that difference is part of the look.
-        private const int CLOSE_FONT_SIZE                   = 20;
-        private const int COUNTDOWN_FONT_SIZE               = 18;
-        private const int CALL_TO_ACTION_FONT_SIZE          = 14;
-        private const int CALL_TO_ACTION_HEIGHT_DP          = 44;
-        private const float CANVAS_MATCH_WIDTH_OR_HEIGHT    = 0.5f;
-        private const float SCREEN_CHANGE_TOLERANCE         = 0.001f;
-        private const float TEXT_HEIGHT_MULTIPLIER          = 1.5f;
-        private const float ANDROID_BASELINE_DPI            = 160f;
-        private const float MIN_DEVICE_SIMULATOR_DPI        = 160f;
-        private const float IN_FEED_CTA_SHORT_SIDE_RATIO    = 0.18f;
-        private const float IN_FEED_BADGE_SHORT_SIDE_RATIO  = 0.10f;
-        private const float IN_FEED_ATTRIBUTION_ASPECT_RATIO = 4f / 3f;
-        private const float IN_FEED_CTA_FONT_HEIGHT_RATIO   = 0.5f;
+        private const int CloseFontSize                   = 20;
+        private const int CountdownFontSize               = 18;
+        private const int CallToActionFontSize          = 14;
+        private const int CallToActionHeightDp          = 44;
+        private const float CanvasMatchWidthOrHeight    = 0.5f;
+        private const float ScreenChangeTolerance         = 0.001f;
+        private const float TextHeightMultiplier          = 1.5f;
+        private const float AndroidBaselineDpi            = 160f;
+        private const float MinDeviceSimulatorDpi        = 160f;
+        private const float InFeedCtaShortSideRatio    = 0.18f;
+        private const float InFeedBadgeShortSideRatio  = 0.10f;
+        private const float InFeedAttributionAspectRatio = 4f / 3f;
+        private const float InFeedCtaFontHeightRatio   = 0.5f;
         // The scrim block's own inset from the cell's edges - a hair on a
         // small cell, a few points on a large one.
-        private const float IN_FEED_SCRIM_PADDING_RATIO     = 0.015f;
-        private const int   IN_FEED_SCRIM_PADDING_MIN_DP    = 1;
-        private const int   IN_FEED_SCRIM_PADDING_MAX_DP    = 4;
+        private const float InFeedScrimPaddingRatio     = 0.015f;
+        private const int   InFeedScrimPaddingMinDp    = 1;
+        private const int   InFeedScrimPaddingMaxDp    = 4;
         // How far a straight-edged asset has to stand back from a rounded
         // corner of radius r so that its own corner just touches the arc:
         // d = r * (1 - 1 / sqrt 2). The device's number, computed the
         // device's way (ceil in pixels) before it is scaled for the canvas.
-        private static readonly float IN_FEED_CORNER_INSET_RATIO =
+        private static readonly float inFeedCornerInsetRatio =
                 1f - Mathf.Sqrt(.5f);
         // Text is sized by the box it sits in. The same preview draws a 96dp
         // feed cell and a full screen, so one point size cannot serve both:
         // it looks lost in the roomy box and cramped in the tight one. These
         // are the share of the box a label's cap height should take, with a
         // floor so it stays legible and a ceiling so it never shouts.
-        private const float ICON_TEXT_BOX_RATIO             = 0.26f;
-        private const int   ICON_TEXT_MIN_SIZE              = 5;
-        private const int   ICON_TEXT_MAX_SIZE              = 16;
-        private const float CALL_TO_ACTION_TEXT_BOX_RATIO   = 0.40f;
-        private const int   CALL_TO_ACTION_TEXT_MIN_SIZE    = 7;
-        private const int   CALL_TO_ACTION_TEXT_MAX_SIZE    = 18;
-        private const float MEDIA_LABEL_BOX_RATIO           = 0.085f;
-        private const int   MEDIA_LABEL_MIN_SIZE            = 6;
-        private const int   MEDIA_LABEL_MAX_SIZE            = 18;
-        private const float ATTRIBUTION_TEXT_BOX_RATIO      = 0.62f;
-        private const int   ATTRIBUTION_TEXT_MIN_SIZE       = 4;
-        private const int   ATTRIBUTION_TEXT_MAX_SIZE       = 12;
-        private static readonly Vector2 ReferenceResolution =
+        private const float IconTextBoxRatio             = 0.26f;
+        private const int   IconTextMinSize              = 5;
+        private const int   IconTextMaxSize              = 16;
+        private const float CallToActionTextBoxRatio   = 0.40f;
+        private const int   CallToActionTextMinSize    = 7;
+        private const int   CallToActionTextMaxSize    = 18;
+        private const float MediaLabelBoxRatio           = 0.085f;
+        private const int   MediaLabelMinSize            = 6;
+        private const int   MediaLabelMaxSize            = 18;
+        private const float AttributionTextBoxRatio      = 0.62f;
+        private const int   AttributionTextMinSize       = 4;
+        private const int   AttributionTextMaxSize       = 12;
+        private static readonly Vector2 referenceResolution =
                 new(360f, 800f);
-        private static readonly Color SecondaryTextColor =
+        private static readonly Color secondaryTextColor =
                 new(1f, 1f, 1f, 0.8f);
-        private static readonly Color ControlColor =
+        private static readonly Color controlColor =
                 new(0f, 0f, 0f, 0.7f);
-        private static readonly Color AttributionColor =
+        private static readonly Color attributionColor =
                 new(1f, 0.76f, 0.03f, 1f);
         // The device call to action verbatim: #2196F3, bordered #1565C0.
-        private static readonly Color CallToActionColor =
+        private static readonly Color callToActionColor =
                 new(0x21 / 255f, 0x96 / 255f, 0xF3 / 255f, 1f);
-        private static readonly Color CallToActionBorderColor =
+        private static readonly Color callToActionBorderColor =
                 new(0x15 / 255f, 0x65 / 255f, 0xC0 / 255f, 1f);
-        private static readonly Color ElementOutlineColor =
+        private static readonly Color elementOutlineColor =
                 new(0f, 0f, 0f, 0.35f);
 
         private Action onDismissed;
@@ -212,7 +210,7 @@ namespace RiseOn.NativeAdMob.Editor {
             EditorAdConfig config
           , Action onDismissed) {
             var previewObject = new GameObject(
-                AD_OBJECT_NAME
+                AdObjectName
               , typeof(RectTransform)
               , typeof(Canvas)
               , typeof(CanvasScaler)
@@ -273,10 +271,10 @@ namespace RiseOn.NativeAdMob.Editor {
             canvasScaler = GetComponent<CanvasScaler>();
             canvasScaler.uiScaleMode =
                     CanvasScaler.ScaleMode.ConstantPixelSize;
-            canvasScaler.scaleFactor = ResolveUiScale();
+            canvasScaler.scaleFactor = ResolveUIScale();
 
             panel = CreatePanel(config);
-            if (config.Mode == EditorAdMode.InFeed) {
+            if (config.Mode is EditorAdMode.InFeed) {
                 content = CreateInFeedContent(panel, config);
             } else {
                 content = CreateContent(panel, config);
@@ -299,17 +297,17 @@ namespace RiseOn.NativeAdMob.Editor {
             EditorAdMode mode) {
             return mode switch {
                 EditorAdMode.FullScreen =>
-                        EditorSortingOrder.FULL_SCREEN_AD
+                        EditorSortingOrder.FullScreenAd
               , EditorAdMode.Collapsible =>
-                        EditorSortingOrder.HALF_SCREEN_AD
-              , _ => EditorSortingOrder.IN_FEED_AD
+                        EditorSortingOrder.HalfScreenAd
+              , _ => EditorSortingOrder.InFeedAd
             };
         }
 
         private RectTransform CreatePanel(
             EditorAdConfig config) {
             var panelObject = new GameObject(
-                PANEL_OBJECT_NAME
+                PanelObjectName
               , typeof(RectTransform)
               , typeof(CanvasRenderer)
               , typeof(Image)
@@ -320,7 +318,7 @@ namespace RiseOn.NativeAdMob.Editor {
             ApplyPanelRect(
                 panel
               , config
-              , ResolveUiScale()
+              , ResolveUIScale()
               , 0f);
 
             panelGraphic = panelObject.GetComponent<Image>();
@@ -331,7 +329,7 @@ namespace RiseOn.NativeAdMob.Editor {
             // case a caller has to be able to ask for: no backdrop at all.
             panelGraphic.color = config.BackgroundColor;
             var backgroundIsClickable =
-                    config.Mode != EditorAdMode.InFeed;
+                    config.Mode is not EditorAdMode.InFeed;
             panelGraphic.raycastTarget = backgroundIsClickable;
 
             var panelButton = panelObject.GetComponent<Button>();
@@ -341,10 +339,10 @@ namespace RiseOn.NativeAdMob.Editor {
             if (backgroundIsClickable) {
                 panelButton.onClick.AddListener(
                     () => TryOpenUrl(
-                        TEST_AD_CLICK_URL
-                      , CLICK_LOG_TEXT));
+                        TestAdClickUrl
+                      , ClickLogText));
             }
-            if (config.Mode == EditorAdMode.InFeed
+            if (config.Mode is EditorAdMode.InFeed
                     && config.RoundCornerPx > 0) {
                 ApplyRoundedCorners(panelObject, panel, config);
             }
@@ -362,7 +360,7 @@ namespace RiseOn.NativeAdMob.Editor {
           , RectTransform panel
           , EditorAdConfig config) {
             panelGraphic.sprite = RoundedRectSprite(
-                config.RoundCornerPx / ResolveUiScale());
+                config.RoundCornerPx / ResolveUIScale());
             panelGraphic.type = Image.Type.Sliced;
             // A sliced sprite's border is divided by sprite.pixelsPerUnit /
             // canvas.referencePixelsPerUnit before it is drawn. The sprite
@@ -381,7 +379,7 @@ namespace RiseOn.NativeAdMob.Editor {
             mask.showMaskGraphic = false;
 
             var backdropObject = new GameObject(
-                BACKDROP_OBJECT_NAME
+                BackdropObjectName
               , typeof(RectTransform)
               , typeof(Image));
             backdropObject.transform.SetParent(panel, false);
@@ -452,7 +450,7 @@ namespace RiseOn.NativeAdMob.Editor {
             EditorAdConfig config
           , float uiScale) {
             if (config.RoundCornerPx <= 0) return 0f;
-            return Mathf.Ceil(config.RoundCornerPx * IN_FEED_CORNER_INSET_RATIO)
+            return Mathf.Ceil(config.RoundCornerPx * inFeedCornerInsetRatio)
                  / uiScale;
         }
 
@@ -461,7 +459,7 @@ namespace RiseOn.NativeAdMob.Editor {
           , EditorAdConfig config
           , float uiScale
           , float minimumPanelHeight) {
-            if (config.Mode == EditorAdMode.FullScreen) {
+            if (config.Mode is EditorAdMode.FullScreen) {
                 panel.anchorMin = Vector2.zero;
                 panel.anchorMax = Vector2.one;
                 panel.pivot = new(0.5f, 0.5f);
@@ -472,7 +470,7 @@ namespace RiseOn.NativeAdMob.Editor {
                 return;
             }
 
-            if (config.Mode == EditorAdMode.Collapsible) {
+            if (config.Mode is EditorAdMode.Collapsible) {
                 var heightRatio = config.HeightRatio;
                 var logicalScreenHeight = Screen.height / uiScale;
                 var resolvedHeight = Mathf.Min(
@@ -522,9 +520,9 @@ namespace RiseOn.NativeAdMob.Editor {
         private RectTransform CreateContent(
             RectTransform panel
           , EditorAdConfig config) {
-            var fullScreen = config.Mode == EditorAdMode.FullScreen;
+            var fullScreen = config.Mode is EditorAdMode.FullScreen;
             var contentObject = new GameObject(
-                CONTENT_OBJECT_NAME
+                ContentObjectName
               , typeof(RectTransform)
               , typeof(EditorAdaptiveLayoutGroup));
             contentObject.transform.SetParent(panel, false);
@@ -536,11 +534,11 @@ namespace RiseOn.NativeAdMob.Editor {
             // an element like every other, 5dp off the sides, sitting below
             // the control band.
             content.offsetMin = new(
-                CONTENT_HORIZONTAL_PADDING_DP
+                ContentHorizontalPaddingDp
               , 0f);
             content.offsetMax = new(
-                -CONTENT_HORIZONTAL_PADDING_DP
-              , -CONTROL_SIZE_DP);
+                -ContentHorizontalPaddingDp
+              , -ControlSizeDp);
 
             contentLayout =
                     contentObject
@@ -551,17 +549,17 @@ namespace RiseOn.NativeAdMob.Editor {
             }
 
             var mediaText = config.AllowsVideo
-                    ? FLEXIBLE_MEDIA_TEXT
-                    : IMAGE_MEDIA_TEXT;
+                    ? FlexibleMediaText
+                    : ImageMediaText;
             mediaLayoutElement =
                     CreateMedia(
                         content
                       , mediaText
-                      , MEDIA_MIN_SIZE_DP
+                      , MediaMinSizeDp
                       , out mediaLabel);
 
             var detailsObject = new GameObject(
-                DETAILS_OBJECT_NAME
+                DetailsObjectName
               , typeof(RectTransform)
               , typeof(VerticalLayoutGroup)
               , typeof(LayoutElement));
@@ -571,7 +569,7 @@ namespace RiseOn.NativeAdMob.Editor {
             detailsLayoutElement.flexibleWidth = 1f;
             detailsLayout =
                     detailsObject.GetComponent<VerticalLayoutGroup>();
-            detailsLayout.spacing = CONTENT_SPACING_DP;
+            detailsLayout.spacing = ContentSpacingDp;
             detailsLayout.childAlignment = TextAnchor.MiddleLeft;
             detailsLayout.childControlWidth = true;
             detailsLayout.childControlHeight = true;
@@ -581,11 +579,11 @@ namespace RiseOn.NativeAdMob.Editor {
             var identityTextParent =
                     CreateIdentityRow(detailsObject.transform);
             var headlineFontSize = fullScreen
-                    ? FULLSCREEN_HEADLINE_FONT_SIZE
-                    : COMPACT_HEADLINE_FONT_SIZE;
+                    ? FullscreenHeadlineFontSize
+                    : CompactHeadlineFontSize;
             headlineText = CreateText(
                 identityTextParent
-              , HEADLINE_TEXT
+              , HeadlineText
               , headlineFontSize
               , TextAnchor.MiddleLeft
               , Color.white);
@@ -594,28 +592,28 @@ namespace RiseOn.NativeAdMob.Editor {
 
             CreateText(
                 identityTextParent
-              , ADVERTISER_TEXT
-              , ADVERTISER_FONT_SIZE
+              , AdvertiserText
+              , AdvertiserFontSize
               , TextAnchor.MiddleLeft
-              , SecondaryTextColor);
+              , secondaryTextColor);
             CreateText(
                 identityTextParent
-              , STAR_RATING_TEXT
-              , RATING_FONT_SIZE
+              , StarRatingText
+              , RatingFontSize
               , TextAnchor.MiddleLeft
-              , AttributionColor);
+              , attributionColor);
             CreateText(
                 detailsObject.transform
-              , BODY_TEXT
-              , BODY_FONT_SIZE
+              , BodyText
+              , BodyFontSize
               , TextAnchor.MiddleLeft
-              , SecondaryTextColor);
+              , secondaryTextColor);
 
             callToActionLayoutElement = CreateCallToAction(
                 detailsObject.transform
               , config.AdUnitId
-              , CALL_TO_ACTION_HEIGHT_DP
-              , CALL_TO_ACTION_FONT_SIZE
+              , CallToActionHeightDp
+              , CallToActionFontSize
               , out callToActionText);
             return content;
         }
@@ -623,7 +621,7 @@ namespace RiseOn.NativeAdMob.Editor {
         private static void ConfigureContentLayout(
             EditorAdaptiveLayoutGroup layout) {
             layout.IsVertical = true;
-            layout.spacing = CONTENT_SPACING_DP;
+            layout.spacing = ContentSpacingDp;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -633,7 +631,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
         private Transform CreateIdentityRow(Transform parent) {
             var identityRowObject = new GameObject(
-                IDENTITY_ROW_OBJECT_NAME
+                IdentityRowObjectName
               , typeof(RectTransform)
               , typeof(HorizontalLayoutGroup)
               , typeof(LayoutElement));
@@ -643,7 +641,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
             var identityRowLayout =
                     identityRowObject.GetComponent<HorizontalLayoutGroup>();
-            identityRowLayout.spacing = ICON_GAP_DP;
+            identityRowLayout.spacing = IconGapDp;
             identityRowLayout.childAlignment = TextAnchor.MiddleLeft;
             identityRowLayout.childControlWidth = true;
             identityRowLayout.childControlHeight = true;
@@ -652,15 +650,15 @@ namespace RiseOn.NativeAdMob.Editor {
 
             var identityRowLayoutElement =
                     identityRowObject.GetComponent<LayoutElement>();
-            identityRowLayoutElement.minHeight = ICON_SIZE_DP;
+            identityRowLayoutElement.minHeight = IconSizeDp;
             identityRowLayoutElement.flexibleWidth = 1f;
 
             iconLayoutElement = CreateIcon(
                 identityRowObject.transform
-              , ICON_SIZE_DP);
+              , IconSizeDp);
 
             var identityTextObject = new GameObject(
-                IDENTITY_TEXT_OBJECT_NAME
+                IdentityTextObjectName
               , typeof(RectTransform)
               , typeof(VerticalLayoutGroup)
               , typeof(LayoutElement));
@@ -688,7 +686,7 @@ namespace RiseOn.NativeAdMob.Editor {
             Transform parent
           , int sizeDp) {
             var iconObject = new GameObject(
-                ICON_OBJECT_NAME
+                IconObjectName
               , typeof(RectTransform)
               , typeof(Image)
               , typeof(Button)
@@ -696,15 +694,15 @@ namespace RiseOn.NativeAdMob.Editor {
             iconObject.transform.SetParent(parent, false);
 
             var image = iconObject.GetComponent<Image>();
-            image.color = CallToActionColor;
-            AddOutline(image, ElementOutlineColor);
+            image.color = callToActionColor;
+            AddOutline(image, elementOutlineColor);
 
             var button = iconObject.GetComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(
                 () => TryOpenUrl(
-                    TEST_AD_CLICK_URL
-                  , CLICK_LOG_TEXT));
+                    TestAdClickUrl
+                  , ClickLogText));
 
             var layout = iconObject.GetComponent<LayoutElement>();
             layout.minWidth = sizeDp;
@@ -714,8 +712,8 @@ namespace RiseOn.NativeAdMob.Editor {
 
             var label = CreateOverlayText(
                 iconObject.transform
-              , ICON_TEXT
-              , ICON_FONT_SIZE
+              , IconText
+              , IconFontSize
               , TextAnchor.MiddleCenter
               , Color.white);
             Stretch(label.rectTransform);
@@ -723,9 +721,9 @@ namespace RiseOn.NativeAdMob.Editor {
             ScaleToBox(
                 label
               , label.rectTransform
-              , ICON_TEXT_BOX_RATIO
-              , ICON_TEXT_MIN_SIZE
-              , ICON_TEXT_MAX_SIZE
+              , IconTextBoxRatio
+              , IconTextMinSize
+              , IconTextMaxSize
               , followsShortSide: true);
             return layout;
         }
@@ -736,7 +734,7 @@ namespace RiseOn.NativeAdMob.Editor {
           , float minimumHeight
           , out Text label) {
             var mediaObject = new GameObject(
-                MEDIA_OBJECT_NAME
+                MediaObjectName
               , typeof(RectTransform)
               , typeof(CanvasRenderer)
               , typeof(EditorMediaGraphic)
@@ -747,14 +745,14 @@ namespace RiseOn.NativeAdMob.Editor {
             var graphic =
                     mediaObject.GetComponent<EditorMediaGraphic>();
             graphic.raycastTarget = true;
-            AddOutline(graphic, ElementOutlineColor);
+            AddOutline(graphic, elementOutlineColor);
 
             var button = mediaObject.GetComponent<Button>();
             button.targetGraphic = graphic;
             button.onClick.AddListener(
                 () => TryOpenUrl(
-                    TEST_AD_CLICK_URL
-                  , CLICK_LOG_TEXT));
+                    TestAdClickUrl
+                  , ClickLogText));
 
             var layout = mediaObject.GetComponent<LayoutElement>();
             layout.minHeight = minimumHeight;
@@ -763,16 +761,16 @@ namespace RiseOn.NativeAdMob.Editor {
             label = CreateOverlayText(
                 mediaObject.transform
               , text
-              , MEDIA_LABEL_FONT_SIZE
+              , MediaLabelFontSize
               , TextAnchor.MiddleCenter
               , Color.white);
             Stretch(label.rectTransform);
             ScaleToBox(
                 label
               , label.rectTransform
-              , MEDIA_LABEL_BOX_RATIO
-              , MEDIA_LABEL_MIN_SIZE
-              , MEDIA_LABEL_MAX_SIZE
+              , MediaLabelBoxRatio
+              , MediaLabelMinSize
+              , MediaLabelMaxSize
               , followsShortSide: true);
             return layout;
         }
@@ -784,7 +782,7 @@ namespace RiseOn.NativeAdMob.Editor {
           , int fontSize
           , out Text label) {
             var buttonObject = new GameObject(
-                CALL_TO_ACTION_TEXT
+                CallToActionText
               , typeof(RectTransform)
               , typeof(Image)
               , typeof(Button)
@@ -792,15 +790,15 @@ namespace RiseOn.NativeAdMob.Editor {
             buttonObject.transform.SetParent(parent, false);
 
             var image = buttonObject.GetComponent<Image>();
-            image.color = CallToActionColor;
-            AddOutline(image, CallToActionBorderColor);
+            image.color = callToActionColor;
+            AddOutline(image, callToActionBorderColor);
 
             var button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(
                 () => TryOpenUrl(
-                    TEST_AD_CLICK_URL
-                  , $"{CLICK_LOG_TEXT}. Ad unit ID: {adUnitId}"));
+                    TestAdClickUrl
+                  , $"{ClickLogText}. Ad unit ID: {adUnitId}"));
 
             var layout = buttonObject.GetComponent<LayoutElement>();
             layout.minHeight = heightDp;
@@ -808,7 +806,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
             label = CreateOverlayText(
                 buttonObject.transform
-              , CALL_TO_ACTION_TEXT
+              , CallToActionText
               , fontSize
               , TextAnchor.MiddleCenter
               , Color.white);
@@ -816,9 +814,9 @@ namespace RiseOn.NativeAdMob.Editor {
             ScaleToBox(
                 label
               , label.rectTransform
-              , CALL_TO_ACTION_TEXT_BOX_RATIO
-              , CALL_TO_ACTION_TEXT_MIN_SIZE
-              , CALL_TO_ACTION_TEXT_MAX_SIZE);
+              , CallToActionTextBoxRatio
+              , CallToActionTextMinSize
+              , CallToActionTextMaxSize);
             return layout;
         }
 
@@ -832,7 +830,7 @@ namespace RiseOn.NativeAdMob.Editor {
         private RectTransform CreateInFeedContent(
             RectTransform panel
           , EditorAdConfig config) {
-            var uiScale = ResolveUiScale();
+            var uiScale = ResolveUIScale();
             var cellWidth = Mathf.Max(1f, config.SizePx.x / uiScale);
             var cellHeight = Mathf.Max(1f, config.SizePx.y / uiScale);
             var shortSide = Mathf.Min(cellWidth, cellHeight);
@@ -845,21 +843,21 @@ namespace RiseOn.NativeAdMob.Editor {
             var tier = ResolveInFeedTier(shortSide);
             var gap = ResolveInFeedGap(tier);
             var headlineHeight =
-                    IN_FEED_COMPACT_FONT_SIZE * TEXT_HEIGHT_MULTIPLIER;
+                    InFeedCompactFontSize * TextHeightMultiplier;
             var callToActionBandHeight = Mathf.Clamp(
-                shortSide * IN_FEED_CTA_SHORT_SIDE_RATIO
-              , IN_FEED_CTA_MIN_HEIGHT_DP
-              , IN_FEED_CTA_MAX_HEIGHT_DP);
+                shortSide * InFeedCtaShortSideRatio
+              , InFeedCtaMinHeightDp
+              , InFeedCtaMaxHeightDp);
             // The device rule: the scrim template is how media survives a
             // cell that cannot host a dedicated media band; any cell that
             // fits the band gets the media-top column.
             var mediaBandEstimate =
-                    IN_FEED_MEDIA_FLOOR_DP
+                    InFeedMediaFloorDp
                   + headlineHeight
                   + callToActionBandHeight
                   + 4 * gap;
             var scrimTemplate = innerHeight < mediaBandEstimate
-                    || innerWidth < IN_FEED_MEDIA_FLOOR_DP;
+                    || innerWidth < InFeedMediaFloorDp;
 
             // Where the column's content lives. On the scrim template the
             // picture is the cell's background and runs under the curve, so
@@ -869,7 +867,7 @@ namespace RiseOn.NativeAdMob.Editor {
             var contentArea = panel;
             if (!scrimTemplate && inFeedCornerInset > 0f) {
                 var contentAreaObject = new GameObject(
-                    CONTENT_AREA_OBJECT_NAME
+                    ContentAreaObjectName
                   , typeof(RectTransform));
                 contentAreaObject.transform.SetParent(panel, false);
                 contentArea = contentAreaObject.GetComponent<RectTransform>();
@@ -884,7 +882,7 @@ namespace RiseOn.NativeAdMob.Editor {
             // The media: the whole cell on the scrim template, the top band
             // of the column otherwise.
             var mediaObject = new GameObject(
-                MEDIA_OBJECT_NAME
+                MediaObjectName
               , typeof(RectTransform)
               , typeof(CanvasRenderer)
               , typeof(EditorMediaGraphic)
@@ -894,28 +892,28 @@ namespace RiseOn.NativeAdMob.Editor {
             var mediaGraphic =
                     mediaObject.GetComponent<EditorMediaGraphic>();
             mediaGraphic.raycastTarget = true;
-            AddOutline(mediaGraphic, ElementOutlineColor);
+            AddOutline(mediaGraphic, elementOutlineColor);
             var mediaButton = mediaObject.GetComponent<Button>();
             mediaButton.targetGraphic = mediaGraphic;
             mediaButton.onClick.AddListener(
                 () => TryOpenUrl(
-                    TEST_AD_CLICK_URL
-                  , CLICK_LOG_TEXT));
+                    TestAdClickUrl
+                  , ClickLogText));
             mediaLabel = CreateOverlayText(
                 mediaObject.transform
               , config.AllowsVideo
-                        ? FLEXIBLE_MEDIA_TEXT
-                        : IMAGE_MEDIA_TEXT
-              , MEDIA_LABEL_FONT_SIZE
+                        ? FlexibleMediaText
+                        : ImageMediaText
+              , MediaLabelFontSize
               , TextAnchor.MiddleCenter
               , Color.white);
             Stretch(mediaLabel.rectTransform);
             ScaleToBox(
                 mediaLabel
               , mediaLabel.rectTransform
-              , MEDIA_LABEL_BOX_RATIO
-              , MEDIA_LABEL_MIN_SIZE
-              , MEDIA_LABEL_MAX_SIZE
+              , MediaLabelBoxRatio
+              , MediaLabelMinSize
+              , MediaLabelMaxSize
               , followsShortSide: true);
 
             if (scrimTemplate) {
@@ -924,28 +922,28 @@ namespace RiseOn.NativeAdMob.Editor {
                 // One veil over the whole cell, exactly like the device: no
                 // uncovered strip above the text block.
                 var scrimObject = new GameObject(
-                    SCRIM_OBJECT_NAME
+                    ScrimObjectName
                   , typeof(RectTransform)
                   , typeof(Image));
                 scrimObject.transform.SetParent(panel, false);
                 Stretch(scrimObject.GetComponent<RectTransform>());
                 var scrimImage = scrimObject.GetComponent<Image>();
-                scrimImage.color = new(0f, 0f, 0f, SCRIM_ALPHA);
+                scrimImage.color = new(0f, 0f, 0f, ScrimAlpha);
                 scrimImage.raycastTarget = false;
             } else {
                 // The media absorbs whatever the text stack leaves free,
                 // the way the device's media-top column grows its picture
                 // instead of keeping an empty band.
                 var secondaryLineHeight =
-                        (tier == InFeedTier.Compact
-                                ? IN_FEED_SECONDARY_FONT_SIZE
-                                : ADVERTISER_FONT_SIZE)
-                        * IN_FEED_TEXT_HEIGHT_MULTIPLIER;
+                        (tier is InFeedTier.Compact
+                                ? InFeedSecondaryFontSize
+                                : AdvertiserFontSize)
+                        * InFeedTextHeightMultiplier;
                 var lowerEstimate =
-                        IN_FEED_COMPACT_FONT_SIZE
-                                * IN_FEED_TEXT_HEIGHT_MULTIPLIER
+                        InFeedCompactFontSize
+                                * InFeedTextHeightMultiplier
                       + secondaryLineHeight * 2f
-                      + (tier != InFeedTier.Compact
+                      + (tier is not InFeedTier.Compact
                                 ? secondaryLineHeight
                                 : 0f)
                       + callToActionBandHeight
@@ -958,14 +956,14 @@ namespace RiseOn.NativeAdMob.Editor {
                 mediaRect.sizeDelta = new(
                     0f
                   , Mathf.Max(
-                        IN_FEED_MEDIA_FLOOR_DP
+                        InFeedMediaFloorDp
                       , innerHeight - lowerEstimate));
             }
 
             // The bottom stack: icon by the device's shared-line floor, the
             // headline, the body on roomier tiers, then the button.
             var contentObject = new GameObject(
-                CONTENT_OBJECT_NAME
+                ContentObjectName
               , typeof(RectTransform)
               , typeof(VerticalLayoutGroup)
               , typeof(ContentSizeFitter));
@@ -989,9 +987,9 @@ namespace RiseOn.NativeAdMob.Editor {
             var pad = scrimTemplate
                     ? Mathf.Max(
                         Mathf.Clamp(
-                            Mathf.RoundToInt(shortSide * IN_FEED_SCRIM_PADDING_RATIO)
-                          , IN_FEED_SCRIM_PADDING_MIN_DP
-                          , IN_FEED_SCRIM_PADDING_MAX_DP)
+                            Mathf.RoundToInt(shortSide * InFeedScrimPaddingRatio)
+                          , InFeedScrimPaddingMinDp
+                          , InFeedScrimPaddingMaxDp)
                       , Mathf.RoundToInt(inFeedCornerInset))
                     : 0;
             stack.padding = new(pad, pad, pad, pad);
@@ -1007,32 +1005,32 @@ namespace RiseOn.NativeAdMob.Editor {
 
             var iconSize = ResolveInFeedIconSize(tier);
             var headlineFontSize = tier switch {
-                InFeedTier.Roomy => FULLSCREEN_HEADLINE_FONT_SIZE
-              , InFeedTier.Regular => COMPACT_HEADLINE_FONT_SIZE
-              , _ => IN_FEED_COMPACT_FONT_SIZE
+                InFeedTier.Roomy => FullscreenHeadlineFontSize
+              , InFeedTier.Regular => CompactHeadlineFontSize
+              , _ => InFeedCompactFontSize
             };
-            var secondaryFontSize = tier == InFeedTier.Compact
-                    ? IN_FEED_SECONDARY_FONT_SIZE
-                    : ADVERTISER_FONT_SIZE;
+            var secondaryFontSize = tier is InFeedTier.Compact
+                    ? InFeedSecondaryFontSize
+                    : AdvertiserFontSize;
             var callToActionHeight = Mathf.RoundToInt(
                 Mathf.Clamp(
-                    shortSide * IN_FEED_CTA_SHORT_SIDE_RATIO
-                  , IN_FEED_CTA_MIN_HEIGHT_DP
-                  , IN_FEED_CTA_MAX_HEIGHT_DP));
+                    shortSide * InFeedCtaShortSideRatio
+                  , InFeedCtaMinHeightDp
+                  , InFeedCtaMaxHeightDp));
             var callToActionFontSize = Mathf.Clamp(
                 Mathf.RoundToInt(
-                    callToActionHeight * IN_FEED_CTA_FONT_HEIGHT_RATIO)
-              , IN_FEED_CTA_MIN_FONT_SIZE
-              , CALL_TO_ACTION_FONT_SIZE);
+                    callToActionHeight * InFeedCtaFontHeightRatio)
+              , InFeedCtaMinFontSize
+              , CallToActionFontSize);
 
             if (scrimTemplate) {
                 // The device's shared-line floor: the icon only joins the
                 // headline's line when the line keeps 72dp of text.
                 var lineTextWidth =
                         cellWidth - 2 * pad - iconSize - gap;
-                if (lineTextWidth < MIN_ICON_ROW_TEXT_WIDTH_DP) {
+                if (lineTextWidth < MinIconRowTextWidthDp) {
                     var iconHolder = new GameObject(
-                        IDENTITY_ROW_OBJECT_NAME
+                        IdentityRowObjectName
                       , typeof(RectTransform)
                       , typeof(HorizontalLayoutGroup));
                     iconHolder.transform.SetParent(
@@ -1054,14 +1052,14 @@ namespace RiseOn.NativeAdMob.Editor {
 
                     headlineText = CreateText(
                         contentObject.transform
-                      , HEADLINE_TEXT
+                      , HeadlineText
                       , headlineFontSize
                       , TextAnchor.MiddleLeft
                       , Color.white
-                      , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+                      , InFeedTextHeightMultiplier);
                 } else {
                     var identityRowObject = new GameObject(
-                        IDENTITY_ROW_OBJECT_NAME
+                        IdentityRowObjectName
                       , typeof(RectTransform)
                       , typeof(HorizontalLayoutGroup));
                     identityRowObject.transform.SetParent(
@@ -1080,11 +1078,11 @@ namespace RiseOn.NativeAdMob.Editor {
                     CreateIcon(identityRowObject.transform, iconSize);
                     headlineText = CreateText(
                         identityRowObject.transform
-                      , HEADLINE_TEXT
+                      , HeadlineText
                       , headlineFontSize
                       , TextAnchor.MiddleLeft
                       , Color.white
-                      , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+                      , InFeedTextHeightMultiplier);
                     headlineText
                             .GetComponent<LayoutElement>()
                             .flexibleWidth = 1f;
@@ -1094,11 +1092,11 @@ namespace RiseOn.NativeAdMob.Editor {
 
                 var body = CreateText(
                     contentObject.transform
-                  , BODY_TEXT
+                  , BodyText
                   , secondaryFontSize
                   , TextAnchor.MiddleLeft
-                  , SecondaryTextColor
-                  , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+                  , secondaryTextColor
+                  , InFeedTextHeightMultiplier);
                 body.verticalOverflow = VerticalWrapMode.Truncate;
 
                 callToActionLayoutElement = CreateCallToAction(
@@ -1119,41 +1117,41 @@ namespace RiseOn.NativeAdMob.Editor {
             // height.
             headlineText = CreateText(
                 contentObject.transform
-              , HEADLINE_TEXT
+              , HeadlineText
               , headlineFontSize
               , TextAnchor.MiddleLeft
               , Color.white
-              , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+              , InFeedTextHeightMultiplier);
             headlineLayoutElement =
                     headlineText.GetComponent<LayoutElement>();
 
             var bodyLine = CreateText(
                 contentObject.transform
-              , BODY_TEXT
+              , BodyText
               , secondaryFontSize
               , TextAnchor.MiddleLeft
-              , SecondaryTextColor
-              , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+              , secondaryTextColor
+              , InFeedTextHeightMultiplier);
             bodyLine.verticalOverflow = VerticalWrapMode.Truncate;
             CreateText(
                 contentObject.transform
-              , ADVERTISER_TEXT
+              , AdvertiserText
               , secondaryFontSize
               , TextAnchor.MiddleLeft
-              , SecondaryTextColor
-              , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
-            if (tier != InFeedTier.Compact) {
+              , secondaryTextColor
+              , InFeedTextHeightMultiplier);
+            if (tier is not InFeedTier.Compact) {
                 CreateText(
                     contentObject.transform
-                  , STAR_RATING_TEXT
+                  , StarRatingText
                   , secondaryFontSize
                   , TextAnchor.MiddleLeft
-                  , AttributionColor
-                  , IN_FEED_TEXT_HEIGHT_MULTIPLIER);
+                  , attributionColor
+                  , InFeedTextHeightMultiplier);
             }
 
             var actionRowObject = new GameObject(
-                IDENTITY_ROW_OBJECT_NAME
+                IdentityRowObjectName
               , typeof(RectTransform)
               , typeof(HorizontalLayoutGroup));
             actionRowObject.transform.SetParent(
@@ -1183,10 +1181,10 @@ namespace RiseOn.NativeAdMob.Editor {
         }
 
         private static InFeedTier ResolveInFeedTier(float shortSide) {
-            if (shortSide >= IN_FEED_ROOMY_SHORT_SIDE_DP) {
+            if (shortSide >= InFeedRoomyShortSideDp) {
                 return InFeedTier.Roomy;
             }
-            if (shortSide >= IN_FEED_REGULAR_SHORT_SIDE_DP) {
+            if (shortSide >= InFeedRegularShortSideDp) {
                 return InFeedTier.Regular;
             }
             return InFeedTier.Compact;
@@ -1194,23 +1192,23 @@ namespace RiseOn.NativeAdMob.Editor {
 
         private static int ResolveInFeedGap(InFeedTier tier) {
             return tier switch {
-                InFeedTier.Roomy => IN_FEED_ROOMY_GAP_DP
-              , InFeedTier.Regular => IN_FEED_REGULAR_GAP_DP
-              , _ => IN_FEED_COMPACT_GAP_DP
+                InFeedTier.Roomy => InFeedRoomyGapDp
+              , InFeedTier.Regular => InFeedRegularGapDp
+              , _ => InFeedCompactGapDp
             };
         }
 
         private static int ResolveInFeedIconSize(InFeedTier tier) {
             return tier switch {
-                InFeedTier.Roomy => IN_FEED_ROOMY_ICON_DP
-              , InFeedTier.Regular => IN_FEED_REGULAR_ICON_DP
-              , _ => IN_FEED_COMPACT_ICON_DP
+                InFeedTier.Roomy => InFeedRoomyIconDp
+              , InFeedTier.Regular => InFeedRegularIconDp
+              , _ => InFeedCompactIconDp
             };
         }
 
         // The image policy floor the device applies to a registered
         // MediaView; only a video creative demands the 120dp minimum.
-        private const int IN_FEED_MEDIA_FLOOR_DP = 48;
+        private const int InFeedMediaFloorDp = 48;
 
         // ------------------------------------------------------------------
         // Badges and controls
@@ -1218,7 +1216,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
         private RectTransform CreateBadges(RectTransform panel) {
             var attributionObject = new GameObject(
-                AD_ATTRIBUTION_TEXT
+                AdAttributionText
               , typeof(RectTransform)
               , typeof(Image));
             attributionObject.transform.SetParent(panel, false);
@@ -1228,14 +1226,14 @@ namespace RiseOn.NativeAdMob.Editor {
                 attributionRect
               , Vector2.zero
               , new(
-                    ATTRIBUTION_WIDTH_DP
-                  , ATTRIBUTION_HEIGHT_DP));
+                    AttributionWidthDp
+                  , AttributionHeightDp));
             attributionObject.GetComponent<Image>().color =
-                    AttributionColor;
+                    attributionColor;
             attributionText = CreateOverlayText(
                 attributionObject.transform
-              , AD_ATTRIBUTION_TEXT
-              , ATTRIBUTION_FONT_SIZE
+              , AdAttributionText
+              , AttributionFontSize
               , TextAnchor.MiddleCenter
               , Color.black);
             Stretch(attributionText.rectTransform);
@@ -1243,12 +1241,12 @@ namespace RiseOn.NativeAdMob.Editor {
             ScaleToBox(
                 attributionText
               , attributionText.rectTransform
-              , ATTRIBUTION_TEXT_BOX_RATIO
-              , ATTRIBUTION_TEXT_MIN_SIZE
-              , ATTRIBUTION_TEXT_MAX_SIZE);
+              , AttributionTextBoxRatio
+              , AttributionTextMinSize
+              , AttributionTextMaxSize);
 
             var adChoicesObject = new GameObject(
-                AD_CHOICES_TEXT
+                AdChoicesText
               , typeof(RectTransform)
               , typeof(CanvasRenderer)
               , typeof(EditorAdChoicesGraphic)
@@ -1265,15 +1263,15 @@ namespace RiseOn.NativeAdMob.Editor {
             button.targetGraphic = graphic;
             button.onClick.AddListener(
                 () => TryOpenUrl(
-                    AD_CHOICES_URL
-                  , AD_CHOICES_CLICK_LOG_TEXT));
+                    AdChoicesUrl
+                  , AdChoicesClickLogText));
             return adChoicesRect;
         }
 
         private void CreateControls(
             RectTransform panel
           , EditorAdConfig config) {
-            if (config.Mode == EditorAdMode.InFeed) return;
+            if (config.Mode is EditorAdMode.InFeed) return;
 
             // Random is resolved once per presentation, the way the device
             // does it; the relative timer modes then read that answer.
@@ -1285,9 +1283,9 @@ namespace RiseOn.NativeAdMob.Editor {
             closeControlOnLeft = closeOnLeft;
             closeButton = CreateControlButton(
                 panel
-              , CLOSE_OBJECT_NAME
-              , CLOSE_TEXT
-              , CLOSE_FONT_SIZE
+              , CloseObjectName
+              , CloseText
+              , CloseFontSize
               , closeOnLeft);
             DrawCloseGlyph(closeButton);
             // Closes at once, where a device waits for the redirect to take
@@ -1297,7 +1295,7 @@ namespace RiseOn.NativeAdMob.Editor {
             // timeout.
             closeButton.onClick.AddListener(() => {
                 if (config.Close.RedirectOnClose) {
-                    TryOpenUrl(TEST_AD_CLICK_URL, CLICK_LOG_TEXT);
+                    TryOpenUrl(TestAdClickUrl, ClickLogText);
                 }
                 Dismiss();
             });
@@ -1311,9 +1309,9 @@ namespace RiseOn.NativeAdMob.Editor {
             };
             countdownControl = CreateControlText(
                 panel
-              , COUNTDOWN_OBJECT_NAME
+              , CountdownObjectName
               , config.Close.Cooldown.ToString()
-              , COUNTDOWN_FONT_SIZE
+              , CountdownFontSize
               , countdownControlOnLeft
               , out countdownText);
             countdownRemaining = config.Close.Cooldown;
@@ -1325,8 +1323,8 @@ namespace RiseOn.NativeAdMob.Editor {
 
         // The close mark's geometry, the device's own two numbers: it spans
         // this share of the box's shorter side, in strokes this thick.
-        private const float CLOSE_GLYPH_SPAN_RATIO = .44f;
-        private const float CLOSE_GLYPH_STROKE_DP  = 2.5f;
+        private const float CloseGlyphSpanRatio = .44f;
+        private const float CloseGlyphStrokeDp  = 2.5f;
 
         // Drawn, not typed - the device draws two strokes because U+2715 has
         // no single font behind it across OEMs, so a typed mark never looks
@@ -1343,10 +1341,10 @@ namespace RiseOn.NativeAdMob.Editor {
 
             // Four texels per unit keeps the edge crisp at any preview scale.
             const int texelsPerUnit = 4;
-            var size   = Mathf.RoundToInt(CONTROL_SIZE_DP * texelsPerUnit);
+            var size   = Mathf.RoundToInt(ControlSizeDp * texelsPerUnit);
             var centre = new Vector2(size * .5f, size * .5f);
-            var half   = size * CLOSE_GLYPH_SPAN_RATIO * .5f;
-            var radius = CLOSE_GLYPH_STROKE_DP * texelsPerUnit * .5f;
+            var half   = size * CloseGlyphSpanRatio * .5f;
+            var radius = CloseGlyphStrokeDp * texelsPerUnit * .5f;
             var a1 = centre + new Vector2(-half, -half);
             var b1 = centre + new Vector2( half,  half);
             var a2 = centre + new Vector2(-half,  half);
@@ -1427,7 +1425,7 @@ namespace RiseOn.NativeAdMob.Editor {
             SetControlRect(rect, onLeft);
 
             var image = buttonObject.GetComponent<Image>();
-            image.color = ControlColor;
+            image.color = controlColor;
 
             var button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
@@ -1459,7 +1457,7 @@ namespace RiseOn.NativeAdMob.Editor {
             var controlRect =
                     controlObject.GetComponent<RectTransform>();
             SetControlRect(controlRect, onLeft);
-            controlObject.GetComponent<Image>().color = ControlColor;
+            controlObject.GetComponent<Image>().color = controlColor;
 
             label = CreateOverlayText(
                 controlObject.transform
@@ -1480,13 +1478,13 @@ namespace RiseOn.NativeAdMob.Editor {
             if (onLeft) {
                 SetTopLeftRect(
                     rect
-                  , new(CONTROL_LEFT_INSET_DP, -topInset)
-                  , new(CONTROL_SIZE_DP, CONTROL_SIZE_DP));
+                  , new(ControlLeftInsetDp, -topInset)
+                  , new(ControlSizeDp, ControlSizeDp));
             } else {
                 SetTopRightRect(
                     rect
-                  , new(-CONTROL_RIGHT_INSET_DP, -topInset)
-                  , new(CONTROL_SIZE_DP, CONTROL_SIZE_DP));
+                  , new(-ControlRightInsetDp, -topInset)
+                  , new(ControlSizeDp, ControlSizeDp));
             }
         }
 
@@ -1496,7 +1494,7 @@ namespace RiseOn.NativeAdMob.Editor {
           , int fontSize
           , TextAnchor alignment
           , Color color
-          , float heightMultiplier = TEXT_HEIGHT_MULTIPLIER) {
+          , float heightMultiplier = TextHeightMultiplier) {
             var label = CreateOverlayText(
                 parent
               , text
@@ -1542,7 +1540,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
             var label = textObject.GetComponent<Text>();
             label.font = Resources.GetBuiltinResource<Font>(
-                BUILT_IN_FONT_NAME);
+                BuiltInFontName);
             label.text = text;
             label.fontSize = fontSize;
             label.alignment = alignment;
@@ -1554,26 +1552,26 @@ namespace RiseOn.NativeAdMob.Editor {
         // The border the device buttons carry: a thin rim drawn INSIDE the
         // element's own bounds - an inner stroke, the way GradientDrawable
         // strokes on Android - so the border never grows the element.
-        private const float INNER_STROKE_WIDTH_DP = 1.5f;
+        private const float InnerStrokeWidthDp = 1.5f;
 
         private static void AddOutline(Graphic graphic, Color color) {
             var target = graphic.rectTransform;
             CreateStrokeEdge(
                 target, color, new(0f, 1f), new(1f, 1f)
-              , new(0.5f, 1f), new(0f, INNER_STROKE_WIDTH_DP));
+              , new(0.5f, 1f), new(0f, InnerStrokeWidthDp));
             CreateStrokeEdge(
                 target, color, new(0f, 0f), new(1f, 0f)
-              , new(0.5f, 0f), new(0f, INNER_STROKE_WIDTH_DP));
+              , new(0.5f, 0f), new(0f, InnerStrokeWidthDp));
             // The side bars stop short of the corners the horizontal bars
             // already own, so a translucent stroke never doubles up there.
             CreateStrokeEdge(
                 target, color, new(0f, 0f), new(0f, 1f)
               , new(0f, 0.5f)
-              , new(INNER_STROKE_WIDTH_DP, -2f * INNER_STROKE_WIDTH_DP));
+              , new(InnerStrokeWidthDp, -2f * InnerStrokeWidthDp));
             CreateStrokeEdge(
                 target, color, new(1f, 0f), new(1f, 1f)
               , new(1f, 0.5f)
-              , new(INNER_STROKE_WIDTH_DP, -2f * INNER_STROKE_WIDTH_DP));
+              , new(InnerStrokeWidthDp, -2f * InnerStrokeWidthDp));
         }
 
         private static void CreateStrokeEdge(
@@ -1628,7 +1626,7 @@ namespace RiseOn.NativeAdMob.Editor {
             SetTopRightRect(
                 adChoices
               , new(0f, -safeTopInset)
-              , new(AD_CHOICES_SIZE_DP, AD_CHOICES_SIZE_DP));
+              , new(AdChoicesSizeDp, AdChoicesSizeDp));
         }
 
         private static void SetTopRightRect(
@@ -1658,13 +1656,13 @@ namespace RiseOn.NativeAdMob.Editor {
                 return;
             }
 
-            var uiScale = ResolveUiScale();
+            var uiScale = ResolveUIScale();
             if (!force
                     && Screen.width == lastScreenWidth
                     && Screen.height == lastScreenHeight
                     && Screen.safeArea == lastSafeArea
                     && Mathf.Abs(uiScale - lastUiScale)
-                            <= SCREEN_CHANGE_TOLERANCE) {
+                            <= ScreenChangeTolerance) {
                 return;
             }
 
@@ -1674,12 +1672,12 @@ namespace RiseOn.NativeAdMob.Editor {
             var safeTopInset = ResolveSafeTopInset(uiScale);
             ApplySafeTopInset(safeTopInset);
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            if (config.Mode != EditorAdMode.InFeed) {
+            if (config.Mode is not EditorAdMode.InFeed) {
                 if (MatchIconSizeToIdentityText()) {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(content);
                 }
                 var minimumPanelHeight =
-                        CONTROL_SIZE_DP + LayoutUtility.GetMinHeight(content);
+                        ControlSizeDp + LayoutUtility.GetMinHeight(content);
                 ApplyPanelRect(
                     panel
                   , config
@@ -1699,7 +1697,7 @@ namespace RiseOn.NativeAdMob.Editor {
         }
 
         private bool MatchIconSizeToIdentityText() {
-            if (config.Mode == EditorAdMode.InFeed
+            if (config.Mode is EditorAdMode.InFeed
                     || identityRowRect == null
                     || identityTextRect == null
                     || iconLayoutElement == null) {
@@ -1710,12 +1708,12 @@ namespace RiseOn.NativeAdMob.Editor {
                 identityTextRect.rect.height
               , LayoutUtility.GetPreferredHeight(identityTextRect));
             var maximumIconSize = Mathf.Max(
-                ICON_SIZE_DP
+                IconSizeDp
               , identityRowRect.rect.width
-                    * MAX_ICON_ROW_WIDTH_RATIO);
+                    * MaxIconRowWidthRatio);
             var resolvedIconSize = Mathf.Clamp(
                 textHeight
-              , ICON_SIZE_DP
+              , IconSizeDp
               , maximumIconSize);
             if (Mathf.Approximately(
                         iconLayoutElement.preferredWidth
@@ -1734,7 +1732,7 @@ namespace RiseOn.NativeAdMob.Editor {
         }
 
         private float ResolveSafeTopInset(float uiScale) {
-            if (config.Mode != EditorAdMode.FullScreen) {
+            if (config.Mode is not EditorAdMode.FullScreen) {
                 return 0f;
             }
 
@@ -1744,27 +1742,27 @@ namespace RiseOn.NativeAdMob.Editor {
         }
 
         private void ApplySafeTopInset(float safeTopInset) {
-            if (config.Mode == EditorAdMode.InFeed) return;
+            if (config.Mode is EditorAdMode.InFeed) return;
 
             // Full screen: the content stays below the control band - the
             // device's avoidance keeps close and timer off the media.
             // Collapsible: the content stays below the control strip.
-            if (config.Mode == EditorAdMode.FullScreen) {
+            if (config.Mode is EditorAdMode.FullScreen) {
                 content.offsetMax = new(
-                    -CONTENT_HORIZONTAL_PADDING_DP
-                  , -(CONTROL_SIZE_DP + safeTopInset));
+                    -ContentHorizontalPaddingDp
+                  , -(ControlSizeDp + safeTopInset));
             } else {
                 content.offsetMax = new(
-                    -CONTENT_HORIZONTAL_PADDING_DP
-                  , -CONTROL_SIZE_DP);
+                    -ContentHorizontalPaddingDp
+                  , -ControlSizeDp);
             }
             if (attributionRect != null) {
                 SetTopLeftRect(
                     attributionRect
                   , new(0f, -safeTopInset)
                   , new(
-                        ATTRIBUTION_WIDTH_DP
-                      , ATTRIBUTION_HEIGHT_DP));
+                        AttributionWidthDp
+                      , AttributionHeightDp));
             }
             if (closeButton != null) {
                 SetControlRect(
@@ -1783,18 +1781,18 @@ namespace RiseOn.NativeAdMob.Editor {
         private void ApplyBadgeRects(
             float safeTopInset
           , float uiScale) {
-            if (config.Mode == EditorAdMode.InFeed) {
-                var minimumBadgeSize = MIN_BADGE_SIZE_PX / uiScale;
+            if (config.Mode is EditorAdMode.InFeed) {
+                var minimumBadgeSize = MinBadgeSizePx / uiScale;
                 var badgeSize = ResolveInFeedBadgeSize(uiScale);
                 var availableAttributionWidth = Mathf.Max(
                     minimumBadgeSize
                   , panel.rect.width
                             - badgeSize);
                 var attributionWidth = Mathf.Clamp(
-                    badgeSize * IN_FEED_ATTRIBUTION_ASPECT_RATIO
+                    badgeSize * InFeedAttributionAspectRatio
                   , minimumBadgeSize
                   , Mathf.Min(
-                        ATTRIBUTION_WIDTH_DP
+                        AttributionWidthDp
                       , availableAttributionWidth));
                 // The badges sit on the panel, outside the content area, so
                 // they carry the corner clearance themselves - on the scrim
@@ -1819,38 +1817,38 @@ namespace RiseOn.NativeAdMob.Editor {
                     attributionRect
                   , new(0f, -safeTopInset)
                   , new(
-                        ATTRIBUTION_WIDTH_DP
-                      , ATTRIBUTION_HEIGHT_DP));
+                        AttributionWidthDp
+                      , AttributionHeightDp));
             }
             PlaceAdChoices(adChoicesRect, safeTopInset);
         }
 
         private float ResolveInFeedBadgeSize(float uiScale) {
-            var minimumBadgeSize = MIN_BADGE_SIZE_PX / uiScale;
+            var minimumBadgeSize = MinBadgeSizePx / uiScale;
             var shortSide = Mathf.Min(
                 panel.rect.width
               , panel.rect.height);
             return Mathf.Clamp(
-                shortSide * IN_FEED_BADGE_SHORT_SIDE_RATIO
+                shortSide * InFeedBadgeShortSideRatio
               , minimumBadgeSize
-              , AD_CHOICES_SIZE_DP);
+              , AdChoicesSizeDp);
         }
 
-        private static float ResolveUiScale() {
+        private static float ResolveUIScale() {
             if (float.IsFinite(Screen.dpi)
-                    && Screen.dpi >= MIN_DEVICE_SIMULATOR_DPI) {
-                return Screen.dpi / ANDROID_BASELINE_DPI;
+                    && Screen.dpi >= MinDeviceSimulatorDpi) {
+                return Screen.dpi / AndroidBaselineDpi;
             }
 
             if (Screen.width <= 0
                     || Screen.height <= 0
-                    || ReferenceResolution.x <= 0f
-                    || ReferenceResolution.y <= 0f) {
+                    || referenceResolution.x <= 0f
+                    || referenceResolution.y <= 0f) {
                 return 1f;
             }
 
-            var widthScale = Screen.width / ReferenceResolution.x;
-            var heightScale = Screen.height / ReferenceResolution.y;
+            var widthScale = Screen.width / referenceResolution.x;
+            var heightScale = Screen.height / referenceResolution.y;
             var logWidth = Mathf.Log(widthScale, 2f);
             var logHeight = Mathf.Log(heightScale, 2f);
             return Mathf.Max(
@@ -1860,7 +1858,7 @@ namespace RiseOn.NativeAdMob.Editor {
                   , Mathf.Lerp(
                         logWidth
                       , logHeight
-                      , CANVAS_MATCH_WIDTH_OR_HEIGHT)));
+                      , CanvasMatchWidthOrHeight)));
         }
 
         private void TryOpenUrl(string url, string logMessage) {

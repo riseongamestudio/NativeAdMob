@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseOn.NativeAdMob {
     /// <summary>
@@ -9,14 +9,14 @@ namespace RiseOn.NativeAdMob {
     /// The full-screen cover is a separate type, not a sibling instance: both can be up at once and neither disturbs the other.</para>
     /// </summary>
     public static class HalfScreenCover {
-        private const float DEFAULT_HEIGHT_RATIO = .5f;
+        private const float DefaultHeightRatio = .5f;
 
         /// <summary>Black, at half the screen - neither has to be named.
         /// </summary>
-        public static void Show() => Show(Color.black, DEFAULT_HEIGHT_RATIO);
+        public static void Show() => Show(Color.black, DefaultHeightRatio);
 
         /// <summary>Half the screen, the height nobody has to name.</summary>
-        public static void Show(Color color) => Show(color, DEFAULT_HEIGHT_RATIO);
+        public static void Show(Color color) => Show(color, DefaultHeightRatio);
 
         /// <summary>Black, at the height named.</summary>
         public static void Show(float heightRatio) => Show(Color.black, heightRatio);

@@ -1,11 +1,9 @@
 {
-    "name": "RiseOn.NativeAdMob.iOS",
-    "rootNamespace": "RiseOn.NativeAdMob.iOS",
-    "references": [
-        "RiseOn.NativeAdMob"
-    ],
+    "name": "RiseOn.NativeAdMob.Requirements",
+    "rootNamespace": "RiseOn.NativeAdMob.Requirements",
+    "references": [],
     "includePlatforms": [
-        "iOS"
+        "Editor"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -14,5 +12,5 @@
     "autoReferenced": false,
     "defineConstraints": [],
     "versionDefines": [],
-    "noEngineReferences": false
+    "noEngineReferences": true
 }

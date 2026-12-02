@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseOn.NativeAdMob {
     // What the two covers share, and nothing more. It is not a base class:

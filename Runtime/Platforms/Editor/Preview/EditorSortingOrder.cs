@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob.Editor {
+﻿namespace RiseOn.NativeAdMob.Editor {
     // Where every preview canvas sits. One number is set by hand; the rest
     // follow from it, so the stack cannot fall out of order when that one
     // number moves.
@@ -12,7 +12,7 @@ namespace RiseOn.NativeAdMob.Editor {
         // The very top: nothing a game or an SDK draws in the Editor may land
         // over a full-screen native ad. It needs only to clear the cover, and
         // the ceiling clears everything.
-        internal const int FULL_SCREEN_AD = short.MaxValue;
+        internal const int FullScreenAd = short.MaxValue;
 
         // The lowest order any third-party full-screen stub draws at in the
         // Editor, minus one, so every one of those stubs opens over the cover
@@ -28,15 +28,15 @@ namespace RiseOn.NativeAdMob.Editor {
         // Check them again whenever either SDK is upgraded.
         //
         // The game's own canvases have to stay below this whole stack.
-        internal const int FULL_SCREEN_COVER = -1;
+        internal const int FullScreenCover = -1;
 
         // Everything else is attached to the game's surface on a device, so
         // it sits under the full-screen cover's Activity.
-        internal const int HALF_SCREEN_AD = FULL_SCREEN_COVER - 1;
+        internal const int HalfScreenAd = FullScreenCover - 1;
 
         // Raised before its ad on a device, so it stays under it.
-        internal const int HALF_SCREEN_COVER = HALF_SCREEN_AD - 1;
+        internal const int HalfScreenCover = HalfScreenAd - 1;
 
-        internal const int IN_FEED_AD = HALF_SCREEN_COVER - 1;
+        internal const int InFeedAd = HalfScreenCover - 1;
     }
 }

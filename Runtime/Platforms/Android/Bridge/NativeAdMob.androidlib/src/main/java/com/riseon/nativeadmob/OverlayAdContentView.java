@@ -140,7 +140,7 @@ final class OverlayAdContentView extends FrameLayout {
     private static final long REDIRECT_TIMEOUT_MS = 3000L;
     // The veil between the picture and the text in the scrim layout. The
     // same value in-feed uses, because it is the same idea and a reader
-    // moving between the two formats should not see two different greys.
+    // moving between the two formats should not see two different grays.
     private static final String SCRIM_VEIL_COLOR = "#B3000000";
     // How many measure-and-adjust rounds the pre-layout settle may take.
     // It converges in two on every ad measured so far; the cap is here so a

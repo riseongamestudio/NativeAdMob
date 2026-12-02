@@ -5,10 +5,9 @@
              throws "Only fullscreen opaque activities can request
              orientation" from Activity.onCreate when a translucent activity
              declares a fixed orientation - a hard crash before any of our
-             code runs. onCreate requests portrait at runtime instead,
+             code runs. onCreate follows host orientation at runtime,
              skipping API 26, where a translucent activity follows the
-             orientation of the opaque activity beneath it (the portrait
-             game) anyway. -->
+             orientation of the opaque host activity beneath it. -->
         <activity
             android:name="com.riseon.nativeadmob.OverlayAdActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"

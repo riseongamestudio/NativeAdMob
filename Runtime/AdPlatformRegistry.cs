@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     internal static class AdPlatformRegistry {
         internal static IAdPlatform Installed { get; private set; }
 

@@ -70,6 +70,7 @@ static const NSTimeInterval kRONoTimestamp = -1;
     // so the pair cannot keep each other alive after Release.
     __weak ROInFeedAd *_owner;
     NSInteger _index;
+    int32_t _showGeneration;
     ROInFeedAdSlotRect *_rect;
     ROInFeedDisplayEntry *_activeEntry;
     ROInFeedDisplayEntry *_materializingEntry;
@@ -118,7 +119,9 @@ static NSTimeInterval RONow(void) {
                      y:(CGFloat)yPt
                  width:(CGFloat)widthPt
                 height:(CGFloat)heightPt
-           roundCorner:(CGFloat)roundCornerPt {
+           roundCorner:(CGFloat)roundCornerPt
+            generation:(int32_t)generation {
+    _showGeneration = generation;
     ROInFeedAdSlotRect *newRect = [[ROInFeedAdSlotRect alloc] init];
     newRect.x = xPt;
     newRect.y = yPt;
@@ -164,7 +167,8 @@ static NSTimeInterval RONow(void) {
     [self ro_scheduleEntryExpiry];
 }
 
-- (void)show {
+- (void)show:(int32_t)generation {
+    _showGeneration = generation;
     [self ro_showCore];
     // The entry on screen ages like any other. Re-armed after every show,
     // because a slot that stays open - a popup left up while the phone sits
@@ -221,6 +225,7 @@ static NSTimeInterval RONow(void) {
 }
 
 - (void)hide {
+    _showGeneration = 0;
     if ([self ro_isReleased]) return;
 
     ROInFeedAd *owner = _owner;
@@ -422,7 +427,7 @@ static NSTimeInterval RONow(void) {
         [self ro_pauseVisibleTimer:entry];
     }
     [self ro_scheduleWatchdog];
-    [owner notifySlotDisplayed:_index];
+    [owner notifySlotDisplayed:_index generation:_showGeneration];
     [self ro_scheduleRefresh];
 }
 

@@ -84,7 +84,8 @@ void ROInFeedAd_Configure(
       , int32_t yPx
       , int32_t widthPx
       , int32_t heightPx
-      , int32_t roundCornerPx) {
+      , int32_t roundCornerPx
+      , int32_t generation) {
     if (handle == NULL) return;
     ROInFeedAd *ad = (__bridge ROInFeedAd *)handle;
     [ad configureSlot:slotIndex
@@ -92,12 +93,13 @@ void ROInFeedAd_Configure(
                     y:HBPointsFromPixels(yPx)
                 width:HBPointsFromPixels(widthPx)
                height:HBPointsFromPixels(heightPx)
-          roundCorner:HBPointsFromPixels(roundCornerPx)];
+          roundCorner:HBPointsFromPixels(roundCornerPx)
+           generation:generation];
 }
 
-void ROInFeedAd_Show(void* handle, int32_t slotIndex) {
+void ROInFeedAd_Show(void* handle, int32_t slotIndex, int32_t generation) {
     if (handle == NULL) return;
-    [(__bridge ROInFeedAd *)handle showSlot:slotIndex];
+    [(__bridge ROInFeedAd *)handle showSlot:slotIndex generation:generation];
 }
 
 void ROInFeedAd_Hide(void* handle, int32_t slotIndex) {

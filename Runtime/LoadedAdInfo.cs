@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob {
+﻿namespace RiseOn.NativeAdMob {
     /// <summary>
     /// What a successful load has to say for itself.<br/>
     /// It arrives with <c>OnAdLoaded</c> so a caller can log or measure the fill without asking the ad anything afterwards - by then the numbers have already moved on, because a load that leaves room in the cache starts the next one immediately.

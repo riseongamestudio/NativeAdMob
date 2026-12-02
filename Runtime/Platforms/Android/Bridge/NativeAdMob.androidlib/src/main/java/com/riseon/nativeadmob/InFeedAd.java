@@ -119,7 +119,7 @@ public final class InFeedAd extends BaseAd {
           , int yPx
           , int widthPx
           , int heightPx
-          , int roundCornerPx) {
+          , int roundCornerPx, int generation) {
         main.post(() -> {
             if (released) {
                 Log.e(
@@ -135,11 +135,11 @@ public final class InFeedAd extends BaseAd {
             if (slot == null) return;
 
             AdoptActivity(currentActivity);
-            slot.Configure(xPx, yPx, widthPx, heightPx, roundCornerPx);
+            slot.Configure(xPx, yPx, widthPx, heightPx, roundCornerPx, generation);
         });
     }
 
-    public void Show(Activity currentActivity, int slotIndex) {
+    public void Show(Activity currentActivity, int slotIndex, int generation) {
         if (released) return;
         main.post(() -> {
             if (released) return;
@@ -151,7 +151,7 @@ public final class InFeedAd extends BaseAd {
             if (slot == null) return;
 
             AdoptActivity(currentActivity);
-            slot.Show();
+            slot.Show(generation);
         });
     }
 
@@ -241,9 +241,9 @@ public final class InFeedAd extends BaseAd {
                             isAdLoading = false;
                             long retryDelayMs = ScheduleNoFillRetry();
                             NotifyLoadingCompleted(
-                                    error.getCode()
+                                    LoadFailureCode(error.getCode())
                                   , BuildFailureMessage(
-                                        error.getMessage()
+                                        "domain=" + error.getDomain() + " | code=" + error.getCode() + " | " + error.getMessage()
                                       , retryDelayMs));
                         }
 
@@ -547,12 +547,12 @@ public final class InFeedAd extends BaseAd {
         });
     }
 
-    void NotifySlotDisplayed(int slotIndex) {
+    void NotifySlotDisplayed(int slotIndex, int generation) {
         InFeedAdListener current = listener;
         if (current == null) return;
         AdEventDispatcher.Post(() -> {
             try {
-                current.OnSlotDisplayed(slotIndex);
+                current.OnSlotDisplayed(slotIndex, generation);
             } catch (RuntimeException exception) {
                 Log.e(TAG, "OnSlotDisplayed callback failed", exception);
             }

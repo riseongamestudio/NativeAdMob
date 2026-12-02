@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob.iOS {
+﻿namespace RiseOn.NativeAdMob.IOS {
     // The loading and paid callbacks are shared by both client kinds; the
     // trampolines reach them through this without caring which one answered.
     internal interface INativeAdSharedHandlers {

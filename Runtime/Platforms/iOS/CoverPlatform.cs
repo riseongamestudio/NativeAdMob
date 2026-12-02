@@ -1,4 +1,4 @@
-namespace RiseOn.NativeAdMob.iOS {
+﻿namespace RiseOn.NativeAdMob.IOS {
     internal sealed class CoverPlatform : ICoverPlatform {
         // iOS has no Activity, so the pause Android gets for free is asked
         // for by hand - and the full-screen cover is the one that asks. See

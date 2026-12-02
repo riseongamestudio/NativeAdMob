@@ -4,6 +4,39 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Unreleased]
+
+- Developer cài pack theo README với yêu cầu Odin, minimum SDK và ba cách cài registry/Git/local; ví dụ registry được cập nhật cùng version phát hành.
+
+### Sửa
+
+- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Đổi
+
+- Developer cần Unity 6000.3 trở lên và Odin Inspector để dùng pack; Requirements báo thiếu Odin, các assembly còn lại được gate.
+- Developer chỉ build Android/iOS; Android cần Google Mobile Ads Standard SDK. Trang Project Settings > RiseOn > Native AdMob báo lỗi Next-Gen và có nút chọn Standard.
+- Developer nhận `AdInfo` qua `OnAdPaid`; constructor là internal. Code bên ngoài đang tự tạo `AdInfo` phải chuyển sang dữ liệu doanh thu riêng của game hoặc nhận kết quả callback, không có shim constructor cũ.
+- Maintainer đổi assembly/rootNamespace/namespace `RiseOn.NativeAdMob.iOS` thành `RiseOn.NativeAdMob.IOS`; cập nhật reference dạng tên, IVT và assembly-qualified type names trong consumer. GUID asmdef giữ nguyên nên reference GUID không cần đổi. Các type IOS đều internal và không có field serialize; consumer phải rà custom reflection/type strings và serialized data của chính mình, không có MovedFrom/alias.
+- Maintainer dùng `EditorGraphicUtils`, const PascalCase và callback anchor lowerCamelCase; source C# có BOM, CRLF và không newline cuối.
+- Developer đọc README con để biết hợp đồng thread, pause, cache và preview; tài liệu mô tả code hiện tại.
+- Developer cài package qua registry RiseOn; workflow của repo tạo release asset khi push tag và dùng bộ lọc `**`. Chưa có tag hoặc version mới từ thay đổi này.
+
+### Sửa
+
+- Developer nhận load failure khi SDK trả code 0 trên Android/iOS, với domain/code/message gốc trong chi tiết lỗi.
+- Developer không nhận callback in-feed của lần show cũ cho lần show mới sau Hide, Initialize hoặc Dispose.
+- Developer giữ orientation của host khi mở overlay Android, gồm landscape; API 26 không yêu cầu orientation cho translucent Activity.
+- Developer nhận lỗi bootstrap rõ ràng khi tạo ad mà platform chưa cài đặt.
+- Developer đọc summary `BaseAd` để biết callback giữ thread native và phải tự chuyển sang Unity main thread khi cần.
+- Maintainer dùng hướng dẫn lấy cây view Android và tên field preview hiện tại trong README core; helper UI chỉ dùng một nơi nằm tại hàm gọi, field preview private static readonly dùng lowerCamelCase và comment dùng chính tả Mỹ.
+
 ## [1.0.3] - 2026-09-25
 
 ### Sửa

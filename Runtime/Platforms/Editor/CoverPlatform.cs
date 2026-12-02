@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using UnityEngine;
 
@@ -14,9 +14,9 @@ namespace RiseOn.NativeAdMob.Editor {
     // every hide arrives. A cover that comes down cleanly in the Editor says
     // nothing about whether it comes down on a device.
     internal sealed class CoverPlatform : ICoverPlatform {
-        private const string FULL_SCREEN_OBJECT_NAME = "Native Full Screen Cover";
-        private const string HALF_SCREEN_OBJECT_NAME = "Native Half Screen Cover";
-        private const float WHOLE_SCREEN_HEIGHT_RATIO = 1f;
+        private const string FullScreenObjectName = "Native Full Screen Cover";
+        private const string HalfScreenObjectName = "Native Half Screen Cover";
+        private const float WholeScreenHeightRatio = 1f;
 
         private static SynchronizationContext unityContext;
         private static int unityThreadId;
@@ -38,8 +38,8 @@ namespace RiseOn.NativeAdMob.Editor {
         public void ShowFullScreen(int argb) => OnUnityThread(() => {
             if (!fullScreen) {
                 fullScreen = EditorCover.Create(
-                    FULL_SCREEN_OBJECT_NAME
-                  , EditorSortingOrder.FULL_SCREEN_COVER
+                    FullScreenObjectName
+                  , EditorSortingOrder.FullScreenCover
                   , pausesGame: true);
             }
             fullScreen.ApplyFullScreen(AdColor.Unpack(argb));
@@ -54,8 +54,8 @@ namespace RiseOn.NativeAdMob.Editor {
             => OnUnityThread(() => {
                 if (!halfScreen) {
                     halfScreen = EditorCover.Create(
-                        HALF_SCREEN_OBJECT_NAME
-                      , EditorSortingOrder.HALF_SCREEN_COVER
+                        HalfScreenObjectName
+                      , EditorSortingOrder.HalfScreenCover
                       , pausesGame: false);
                 }
                 halfScreen.Apply(
@@ -73,9 +73,9 @@ namespace RiseOn.NativeAdMob.Editor {
         private static float ResolveHeightRatio(float heightRatio) {
             return float.IsFinite(heightRatio)
                 && heightRatio > 0f
-                && heightRatio < WHOLE_SCREEN_HEIGHT_RATIO
+                && heightRatio < WholeScreenHeightRatio
                     ? heightRatio
-                    : WHOLE_SCREEN_HEIGHT_RATIO;
+                    : WholeScreenHeightRatio;
         }
 
         // The covers promise a call from any thread, and the game takes them

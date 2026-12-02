@@ -1,16 +1,16 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseOn.NativeAdMob.Android {
     // The interface and method names must match the Java side exactly:
     // AndroidJavaProxy dispatches by name. Callbacks arrive on JNI threads;
-    // the core wrapper marshals and gates them.
+    // the core wrapper preserves their thread and gates disposal.
     internal sealed class InFeedAdListenerProxy : AndroidJavaProxy {
-        private const string JAVA_LISTENER_CLASS_NAME = "com.riseon.nativeadmob.InFeedAdListener";
+        private const string JavaListenerClassName = "com.riseon.nativeadmob.InFeedAdListener";
 
         private readonly IInFeedAdCallbacks callbacks;
 
         internal InFeedAdListenerProxy(IInFeedAdCallbacks callbacks)
-            : base(JAVA_LISTENER_CLASS_NAME) {
+            : base(JavaListenerClassName) {
             this.callbacks = callbacks;
         }
 
@@ -39,8 +39,8 @@ namespace RiseOn.NativeAdMob.Android {
             // for it, so it stops here rather than riding along unused.
             => callbacks.OnAdPaid(adSource, adUnitId, value, currencyCode);
 
-        public void OnSlotDisplayed(int slotIndex)
-            => callbacks.OnSlotDisplayed(slotIndex);
+        public void OnSlotDisplayed(int slotIndex, int generation)
+            => callbacks.OnSlotDisplayed(slotIndex, generation);
 
         public void OnSlotShowNotReady(int slotIndex)
             => callbacks.OnSlotShowNotReady(slotIndex);

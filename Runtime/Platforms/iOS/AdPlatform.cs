@@ -1,6 +1,6 @@
-using UnityEngine;
+﻿using UnityEngine;
 
-namespace RiseOn.NativeAdMob.iOS {
+namespace RiseOn.NativeAdMob.IOS {
     internal sealed class AdPlatform : IAdPlatform, ICoverPlatform {
         public IInFeedAdClient CreateInFeed(
             InFeedAd.Settings settings

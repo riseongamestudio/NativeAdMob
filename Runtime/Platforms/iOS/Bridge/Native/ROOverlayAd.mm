@@ -481,7 +481,9 @@ static NSString *ROMediaSignature(GADNativeAd *nativeAd) {
         // The caller only logs now, so the message carries what it used to
         // work out for itself - above all when the next attempt is due.
         NSString *message = [NSString stringWithFormat:
-                @"%@ | adUnitId=%@ | cached=%ld/%ld | noFill=%ld | retry=%@"
+                @"domain=%@ | code=%ld | %@ | adUnitId=%@ | cached=%ld/%ld | noFill=%ld | retry=%@"
+              , error.domain
+              , (long)error.code
               , error.localizedDescription
               , self->_adUnitId
               , (long)self->_cachedAds.count
@@ -491,7 +493,7 @@ static NSString *ROMediaSignature(GADNativeAd *nativeAd) {
                         ? @"not scheduled"
                         : [NSString stringWithFormat:@"%.0fms"
                                   , retryDelay * 1000.0]];
-        [self notifyLoadingCompletedWithCode:(int32_t)error.code
+        [self notifyLoadingCompletedWithCode:RONativeAdLoadFailureCode(error.code)
                                     message:message
                                 cachedCount:(int32_t)self->_cachedAds.count
                                   cacheSize:(int32_t)self->_cacheSize];

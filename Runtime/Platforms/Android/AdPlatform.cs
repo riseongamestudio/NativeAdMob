@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseOn.NativeAdMob.Android {
     internal sealed class AdPlatform : IAdPlatform, ICoverPlatform {

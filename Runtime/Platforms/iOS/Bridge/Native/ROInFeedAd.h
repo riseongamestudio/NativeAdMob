@@ -39,8 +39,9 @@ typedef struct {
                     y:(CGFloat)yPt
                 width:(CGFloat)widthPt
                height:(CGFloat)heightPt
-          roundCorner:(CGFloat)roundCornerPt;
-- (void)showSlot:(NSInteger)slotIndex;
+          roundCorner:(CGFloat)roundCornerPt
+           generation:(int32_t)generation;
+- (void)showSlot:(NSInteger)slotIndex generation:(int32_t)generation;
 - (void)hideSlot:(NSInteger)slotIndex;
 - (void)setSlot:(NSInteger)slotIndex positionX:(CGFloat)xPt y:(CGFloat)yPt;
 - (void)releaseAd;
