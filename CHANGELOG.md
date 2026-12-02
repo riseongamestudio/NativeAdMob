@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-03
+
 - Developer cài pack theo README với yêu cầu Odin, minimum SDK và ba cách cài registry/Git/local; ví dụ registry được cập nhật cùng version phát hành.
 
 ### Sửa
