@@ -50,8 +50,8 @@ namespace RiseOn.NativeAdMob.Editor {
             fullScreen = null;
         });
 
-        public void ShowHalfScreen(int argb, float heightRatio)
-            => OnUnityThread(() => {
+        public void ShowHalfScreen(int argb, float heightRatio) {
+            OnUnityThread(() => {
                 if (!halfScreen) {
                     halfScreen = EditorCover.Create(
                         HalfScreenObjectName
@@ -63,19 +63,22 @@ namespace RiseOn.NativeAdMob.Editor {
                   , ResolveHeightRatio(heightRatio));
             });
 
-        public void HideHalfScreen() => OnUnityThread(() => {
-            if (halfScreen) halfScreen.Close();
-            halfScreen = null;
-        });
+            // At or below 0, at or above 1, or not a number at all: the whole
+            // screen, as HalfScreenCover documents and the device reads it.
+            static float ResolveHeightRatio(float heightRatio) {
+                return float.IsFinite(heightRatio)
+                    && heightRatio > 0f
+                    && heightRatio < WholeScreenHeightRatio
+                        ? heightRatio
+                        : WholeScreenHeightRatio;
+            }
+        }
 
-        // At or below 0, at or above 1, or not a number at all: the whole
-        // screen, as HalfScreenCover documents and the device reads it.
-        private static float ResolveHeightRatio(float heightRatio) {
-            return float.IsFinite(heightRatio)
-                && heightRatio > 0f
-                && heightRatio < WholeScreenHeightRatio
-                    ? heightRatio
-                    : WholeScreenHeightRatio;
+        public void HideHalfScreen() {
+            OnUnityThread(() => {
+                if (halfScreen) halfScreen.Close();
+                halfScreen = null;
+            });
         }
 
         // The covers promise a call from any thread, and the game takes them

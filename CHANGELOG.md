@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+### Sửa
+
+- Developer build Android có thể bật minify; plugin đóng gói consumer keep rules cho constructor, method JNI, cover và callback interface được Unity gọi theo tên.
+- Người bảo trì dùng static local helper cho callback hoàn tất overlay và callback hiển thị in-feed; context được truyền tường minh, giữ thứ tự callback, reload, generation và thread native.
+- Người bảo trì đặt đủ 30 helper một owner của màu ARGB, cover, cấu hình và dựng preview vào cuối hàm sử dụng dưới dạng static local; context được truyền tường minh, giữ bố cục, cache sprite và callback preview.
+- Người bảo trì dùng const PascalCase và chính tả Mỹ trong preview Editor; giá trị và bố cục preview giữ nguyên.
+
 ## [2.0.0] - 2026-12-03
 
 - Developer cài pack theo README với yêu cầu Odin, minimum SDK và ba cách cài registry/Git/local; ví dụ registry được cập nhật cùng version phát hành.

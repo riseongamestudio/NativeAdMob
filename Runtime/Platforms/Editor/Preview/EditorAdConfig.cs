@@ -60,6 +60,11 @@ namespace RiseOn.NativeAdMob.Editor {
               , default
               , default
               , true);
+
+            static float ResolveRatio(float value, float defaultValue) {
+                if (!float.IsFinite(value)) return defaultValue;
+                return Mathf.Clamp01(value);
+            }
         }
 
         internal static EditorAdConfig CreateInFeed(
@@ -105,11 +110,6 @@ namespace RiseOn.NativeAdMob.Editor {
 
         private static float ResolveAlpha(float value, float defaultValue) {
             if (!float.IsFinite(value) || value < 0f) return defaultValue;
-            return Mathf.Clamp01(value);
-        }
-
-        private static float ResolveRatio(float value, float defaultValue) {
-            if (!float.IsFinite(value)) return defaultValue;
             return Mathf.Clamp01(value);
         }
 

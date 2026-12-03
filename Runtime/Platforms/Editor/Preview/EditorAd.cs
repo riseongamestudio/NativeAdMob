@@ -217,8 +217,1056 @@ namespace RiseOn.NativeAdMob.Editor {
               , typeof(GraphicRaycaster)
               , typeof(EditorAd));
             var preview = previewObject.GetComponent<EditorAd>();
-            preview.Initialize(config, onDismissed);
+            Initialize(preview, config, onDismissed);
             return preview;
+
+            static void Initialize(
+                EditorAd context
+              , EditorAdConfig config
+              , Action dismissedCallback) {
+                context.config = config;
+                context.onDismissed = dismissedCallback;
+                context.pausesGame = config.PausesGame;
+
+                var canvas = context.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = ResolveCanvasSortingOrder(config.Mode);
+
+                context.canvasScaler = context.GetComponent<CanvasScaler>();
+                context.canvasScaler.uiScaleMode =
+                        CanvasScaler.ScaleMode.ConstantPixelSize;
+                context.canvasScaler.scaleFactor = ResolveUIScale();
+
+                context.panel = CreatePanel(context, config);
+                if (config.Mode is EditorAdMode.InFeed) {
+                    context.content = CreateInFeedContent(context, context.panel, config);
+                } else {
+                    context.content = CreateContent(context, context.panel, config);
+                }
+                context.adChoicesRect = CreateBadges(context, context.panel);
+                CreateControls(context, context.panel, config);
+                Canvas.ForceUpdateCanvases();
+                context.RefreshResponsiveLayout(true);
+
+                // Through the shared holder count, not straight onto timeScale:
+                // the full-screen cover may be holding the game stopped too, and
+                // this ad closing must not restart it underneath the cover.
+                if (context.pausesGame) {
+                    EditorPause.Acquire();
+                    context.holdsPause = true;
+                }
+
+                static int ResolveCanvasSortingOrder(
+                    EditorAdMode mode) {
+                    return mode switch {
+                        EditorAdMode.FullScreen =>
+                                EditorSortingOrder.FullScreenAd
+                      , EditorAdMode.Collapsible =>
+                                EditorSortingOrder.HalfScreenAd
+                      , _ => EditorSortingOrder.InFeedAd
+                    };
+                }
+
+                static RectTransform CreatePanel(
+                    EditorAd context
+                  , EditorAdConfig config) {
+                    var panelObject = new GameObject(
+                        PanelObjectName
+                      , typeof(RectTransform)
+                      , typeof(CanvasRenderer)
+                      , typeof(Image)
+                      , typeof(Button));
+                    panelObject.transform.SetParent(context.transform, false);
+
+                    var panel = panelObject.GetComponent<RectTransform>();
+                    ApplyPanelRect(
+                        panel
+                      , config
+                      , ResolveUIScale()
+                      , 0f);
+
+                    context.panelGraphic = panelObject.GetComponent<Image>();
+                    // The device paints exactly the color the caller named, so the
+                    // preview does too - INCLUDING a fully transparent one. Reading
+                    // alpha 0 as "nothing was set" and substituting a house color
+                    // made the preview disagree with both device sides on the one
+                    // case a caller has to be able to ask for: no backdrop at all.
+                    context.panelGraphic.color = config.BackgroundColor;
+                    var backgroundIsClickable =
+                            config.Mode is not EditorAdMode.InFeed;
+                    context.panelGraphic.raycastTarget = backgroundIsClickable;
+
+                    var panelButton = panelObject.GetComponent<Button>();
+                    panelButton.targetGraphic = context.panelGraphic;
+                    panelButton.transition = Selectable.Transition.None;
+                    panelButton.interactable = backgroundIsClickable;
+                    if (backgroundIsClickable) {
+                        panelButton.onClick.AddListener(
+                            () => context.TryOpenUrl(
+                                TestAdClickUrl
+                              , ClickLogText));
+                    }
+                    if (config.Mode is EditorAdMode.InFeed
+                            && config.RoundCornerPx > 0) {
+                        ApplyRoundedCorners(context, panelObject, panel, config);
+                    }
+                    return panel;
+
+                    // The device rounds the cell's backdrop and clips everything inside
+                    // to the same curve. Here the panel's Image carries the curve as a
+                    // sliced sprite and a Mask cuts the children to it; the visible
+                    // backdrop moves to a child, because a Mask reads the alpha of its
+                    // own graphic - a transparent color, a real answer on the device,
+                    // would otherwise erase the mask along with the paint.
+                    static void ApplyRoundedCorners(
+                        EditorAd context
+                      , GameObject panelObject
+                      , RectTransform panel
+                      , EditorAdConfig config) {
+                        context.panelGraphic.sprite = RoundedRectSprite(
+                            config.RoundCornerPx / ResolveUIScale());
+                        context.panelGraphic.type = Image.Type.Sliced;
+                        // A sliced sprite's border is divided by sprite.pixelsPerUnit /
+                        // canvas.referencePixelsPerUnit before it is drawn. The sprite
+                        // below is rasterized at a few texels per unit, so that ratio
+                        // would blow its border up a hundredfold and leave the mask a
+                        // blob with no straight edges at all. The multiplier cancels the
+                        // canvas half of the ratio exactly, which puts the border back
+                        // in the units the sprite was drawn in.
+                        var canvas = context.GetComponent<Canvas>();
+                        if (canvas != null) {
+                            context.panelGraphic.pixelsPerUnitMultiplier =
+                                    canvas.referencePixelsPerUnit;
+                        }
+                        context.panelGraphic.color = Color.white;
+                        var mask = panelObject.AddComponent<Mask>();
+                        mask.showMaskGraphic = false;
+
+                        var backdropObject = new GameObject(
+                            BackdropObjectName
+                          , typeof(RectTransform)
+                          , typeof(Image));
+                        backdropObject.transform.SetParent(panel, false);
+                        backdropObject.transform.SetAsFirstSibling();
+                        Stretch(backdropObject.GetComponent<RectTransform>());
+                        var backdrop = backdropObject.GetComponent<Image>();
+                        backdrop.color = config.BackgroundColor;
+                        backdrop.raycastTarget = false;
+
+                        static Sprite RoundedRectSprite(float radius) {
+                            const int TexelsPerUnit = 4;
+                            var r = Mathf.Max(1, Mathf.RoundToInt(radius * TexelsPerUnit));
+                            if (roundedRectSprites.TryGetValue(r, out var cached)
+                                    && cached != null) {
+                                return cached;
+                            }
+
+                            var size = 2 * r + 2;
+                            var half = new Vector2(size * .5f, size * .5f);
+                            var pixels = new Color32[size * size];
+                            for (var y = 0; y < size; ++y) {
+                                for (var x = 0; x < size; ++x) {
+                                    var p = new Vector2(x + .5f, y + .5f) - half;
+                                    var q = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y))
+                                          - half
+                                          + Vector2.one * r;
+                                    var d = Vector2.Max(q, Vector2.zero).magnitude
+                                          + Mathf.Min(Mathf.Max(q.x, q.y), 0f)
+                                          - r;
+                                    var alpha = Mathf.Clamp01(.5f - d);
+                                    pixels[y * size + x] = new Color32(
+                                        255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                                }
+                            }
+
+                            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
+                                wrapMode   = TextureWrapMode.Clamp
+                              , filterMode = FilterMode.Bilinear
+                              , hideFlags  = HideFlags.HideAndDontSave
+                            };
+                            texture.SetPixels32(pixels);
+                            texture.Apply();
+
+                            var sprite = Sprite.Create(
+                                texture
+                              , new Rect(0f, 0f, size, size)
+                              , new Vector2(.5f, .5f)
+                              , TexelsPerUnit
+                              , 0
+                              , SpriteMeshType.FullRect
+                              , new Vector4(r, r, r, r));
+                            sprite.hideFlags = HideFlags.HideAndDontSave;
+                            roundedRectSprites[r] = sprite;
+                            return sprite;
+                        }
+                    }
+                }
+
+                // ------------------------------------------------------------------
+                // Overlay content - the stacked layout the device renders: media
+                // bleeding edge to edge, the identity row, the body and a full-width
+                // call to action, with the corner controls overlaid at the top.
+                // ------------------------------------------------------------------
+
+                static RectTransform CreateContent(
+                    EditorAd context
+                  , RectTransform panel
+                  , EditorAdConfig config) {
+                    var fullScreen = config.Mode is EditorAdMode.FullScreen;
+                    var contentObject = new GameObject(
+                        ContentObjectName
+                      , typeof(RectTransform)
+                      , typeof(EditorAdaptiveLayoutGroup));
+                    contentObject.transform.SetParent(panel, false);
+
+                    var content = contentObject.GetComponent<RectTransform>();
+                    content.anchorMin = Vector2.zero;
+                    content.anchorMax = Vector2.one;
+                    // Both overlay modes share the device's inset: the media box is
+                    // an element like every other, 5dp off the sides, sitting below
+                    // the control band.
+                    content.offsetMin = new(
+                        ContentHorizontalPaddingDp
+                      , 0f);
+                    content.offsetMax = new(
+                        -ContentHorizontalPaddingDp
+                      , -ControlSizeDp);
+
+                    context.contentLayout =
+                            contentObject
+                                    .GetComponent<EditorAdaptiveLayoutGroup>();
+                    ConfigureContentLayout(context.contentLayout);
+                    if (fullScreen) {
+                        context.contentLayout.childAlignment = TextAnchor.LowerCenter;
+                    }
+
+                    var mediaText = config.AllowsVideo
+                            ? FlexibleMediaText
+                            : ImageMediaText;
+                    context.mediaLayoutElement =
+                            CreateMedia(
+                                context
+                              , content
+                              , mediaText
+                              , MediaMinSizeDp
+                              , out context.mediaLabel);
+
+                    var detailsObject = new GameObject(
+                        DetailsObjectName
+                      , typeof(RectTransform)
+                      , typeof(VerticalLayoutGroup)
+                      , typeof(LayoutElement));
+                    detailsObject.transform.SetParent(content, false);
+                    context.detailsLayoutElement =
+                            detailsObject.GetComponent<LayoutElement>();
+                    context.detailsLayoutElement.flexibleWidth = 1f;
+                    context.detailsLayout =
+                            detailsObject.GetComponent<VerticalLayoutGroup>();
+                    context.detailsLayout.spacing = ContentSpacingDp;
+                    context.detailsLayout.childAlignment = TextAnchor.MiddleLeft;
+                    context.detailsLayout.childControlWidth = true;
+                    context.detailsLayout.childControlHeight = true;
+                    context.detailsLayout.childForceExpandWidth = true;
+                    context.detailsLayout.childForceExpandHeight = false;
+
+                    var identityTextParent =
+                            CreateIdentityRow(context, detailsObject.transform);
+                    var headlineFontSize = fullScreen
+                            ? FullscreenHeadlineFontSize
+                            : CompactHeadlineFontSize;
+                    context.headlineText = CreateText(
+                        identityTextParent
+                      , HeadlineText
+                      , headlineFontSize
+                      , TextAnchor.MiddleLeft
+                      , Color.white);
+                    context.headlineLayoutElement =
+                            context.headlineText.GetComponent<LayoutElement>();
+
+                    CreateText(
+                        identityTextParent
+                      , AdvertiserText
+                      , AdvertiserFontSize
+                      , TextAnchor.MiddleLeft
+                      , secondaryTextColor);
+                    CreateText(
+                        identityTextParent
+                      , StarRatingText
+                      , RatingFontSize
+                      , TextAnchor.MiddleLeft
+                      , attributionColor);
+                    CreateText(
+                        detailsObject.transform
+                      , BodyText
+                      , BodyFontSize
+                      , TextAnchor.MiddleLeft
+                      , secondaryTextColor);
+
+                    context.callToActionLayoutElement = context.CreateCallToAction(
+                        detailsObject.transform
+                      , config.AdUnitId
+                      , CallToActionHeightDp
+                      , CallToActionFontSize
+                      , out context.callToActionText);
+                    return content;
+
+                    static void ConfigureContentLayout(
+                        EditorAdaptiveLayoutGroup layout) {
+                        layout.IsVertical = true;
+                        layout.spacing = ContentSpacingDp;
+                        layout.childAlignment = TextAnchor.MiddleCenter;
+                        layout.childControlWidth = true;
+                        layout.childControlHeight = true;
+                        layout.childForceExpandWidth = true;
+                        layout.childForceExpandHeight = false;
+                    }
+
+                    static Transform CreateIdentityRow(EditorAd context, Transform parent) {
+                        var identityRowObject = new GameObject(
+                            IdentityRowObjectName
+                          , typeof(RectTransform)
+                          , typeof(HorizontalLayoutGroup)
+                          , typeof(LayoutElement));
+                        identityRowObject.transform.SetParent(parent, false);
+                        context.identityRowRect =
+                                identityRowObject.GetComponent<RectTransform>();
+
+                        var identityRowLayout =
+                                identityRowObject.GetComponent<HorizontalLayoutGroup>();
+                        identityRowLayout.spacing = IconGapDp;
+                        identityRowLayout.childAlignment = TextAnchor.MiddleLeft;
+                        identityRowLayout.childControlWidth = true;
+                        identityRowLayout.childControlHeight = true;
+                        identityRowLayout.childForceExpandWidth = false;
+                        identityRowLayout.childForceExpandHeight = false;
+
+                        var identityRowLayoutElement =
+                                identityRowObject.GetComponent<LayoutElement>();
+                        identityRowLayoutElement.minHeight = IconSizeDp;
+                        identityRowLayoutElement.flexibleWidth = 1f;
+
+                        context.iconLayoutElement = context.CreateIcon(
+                            identityRowObject.transform
+                          , IconSizeDp);
+
+                        var identityTextObject = new GameObject(
+                            IdentityTextObjectName
+                          , typeof(RectTransform)
+                          , typeof(VerticalLayoutGroup)
+                          , typeof(LayoutElement));
+                        identityTextObject.transform.SetParent(
+                            identityRowObject.transform
+                          , false);
+                        context.identityTextRect =
+                                identityTextObject.GetComponent<RectTransform>();
+
+                        var identityTextLayout =
+                                identityTextObject.GetComponent<VerticalLayoutGroup>();
+                        identityTextLayout.childAlignment = TextAnchor.MiddleLeft;
+                        identityTextLayout.childControlWidth = true;
+                        identityTextLayout.childControlHeight = true;
+                        identityTextLayout.childForceExpandWidth = true;
+                        identityTextLayout.childForceExpandHeight = false;
+
+                        var identityTextLayoutElement =
+                                identityTextObject.GetComponent<LayoutElement>();
+                        identityTextLayoutElement.flexibleWidth = 1f;
+                        return identityTextObject.transform;
+                    }
+
+                    static LayoutElement CreateMedia(
+                        EditorAd context
+                      , Transform parent
+                      , string text
+                      , float minimumHeight
+                      , out Text label) {
+                        var mediaObject = new GameObject(
+                            MediaObjectName
+                          , typeof(RectTransform)
+                          , typeof(CanvasRenderer)
+                          , typeof(EditorMediaGraphic)
+                          , typeof(Button)
+                          , typeof(LayoutElement));
+                        mediaObject.transform.SetParent(parent, false);
+
+                        var graphic =
+                                mediaObject.GetComponent<EditorMediaGraphic>();
+                        graphic.raycastTarget = true;
+                        AddOutline(graphic, elementOutlineColor);
+
+                        var button = mediaObject.GetComponent<Button>();
+                        button.targetGraphic = graphic;
+                        button.onClick.AddListener(
+                            () => context.TryOpenUrl(
+                                TestAdClickUrl
+                              , ClickLogText));
+
+                        var layout = mediaObject.GetComponent<LayoutElement>();
+                        layout.minHeight = minimumHeight;
+                        layout.flexibleHeight = 1f;
+
+                        label = CreateOverlayText(
+                            mediaObject.transform
+                          , text
+                          , MediaLabelFontSize
+                          , TextAnchor.MiddleCenter
+                          , Color.white);
+                        Stretch(label.rectTransform);
+                        ScaleToBox(
+                            label
+                          , label.rectTransform
+                          , MediaLabelBoxRatio
+                          , MediaLabelMinSize
+                          , MediaLabelMaxSize
+                          , followsShortSide: true);
+                        return layout;
+                    }
+                }
+
+                // ------------------------------------------------------------------
+                // In-feed content - the two representative device templates. A
+                // compact cell renders the scrim template: the media as the cell's
+                // background under one full veil, the texts and button over it. A
+                // larger cell renders the media-top column.
+                // ------------------------------------------------------------------
+
+                static RectTransform CreateInFeedContent(
+                    EditorAd context
+                  , RectTransform panel
+                  , EditorAdConfig config) {
+                    var uiScale = ResolveUIScale();
+                    var cellWidth = Mathf.Max(1f, config.SizePx.x / uiScale);
+                    var cellHeight = Mathf.Max(1f, config.SizePx.y / uiScale);
+                    var shortSide = Mathf.Min(cellWidth, cellHeight);
+                    // The corner clearance, and the cell that is left inside it:
+                    // what the device's outer column measures against once it has
+                    // spent the clearance as its padding.
+                    context.inFeedCornerInset = ResolveInFeedCornerInset(config, uiScale);
+                    var innerWidth = Mathf.Max(1f, cellWidth - 2f * context.inFeedCornerInset);
+                    var innerHeight = Mathf.Max(1f, cellHeight - 2f * context.inFeedCornerInset);
+                    var tier = ResolveInFeedTier(shortSide);
+                    var gap = ResolveInFeedGap(tier);
+                    var headlineHeight =
+                            InFeedCompactFontSize * TextHeightMultiplier;
+                    var callToActionBandHeight = Mathf.Clamp(
+                        shortSide * InFeedCtaShortSideRatio
+                      , InFeedCtaMinHeightDp
+                      , InFeedCtaMaxHeightDp);
+                    // The device rule: the scrim template is how media survives a
+                    // cell that cannot host a dedicated media band; any cell that
+                    // fits the band gets the media-top column.
+                    var mediaBandEstimate =
+                            InFeedMediaFloorDp
+                          + headlineHeight
+                          + callToActionBandHeight
+                          + 4 * gap;
+                    var scrimTemplate = innerHeight < mediaBandEstimate
+                            || innerWidth < InFeedMediaFloorDp;
+
+                    // Where the column's content lives. On the scrim template the
+                    // picture is the cell's background and runs under the curve, so
+                    // everything stays on the panel and only the text block stands
+                    // back; every other template stands its whole column back from
+                    // the corners, the way the device pads its outer column.
+                    var contentArea = panel;
+                    if (!scrimTemplate && context.inFeedCornerInset > 0f) {
+                        var contentAreaObject = new GameObject(
+                            ContentAreaObjectName
+                          , typeof(RectTransform));
+                        contentAreaObject.transform.SetParent(panel, false);
+                        contentArea = contentAreaObject.GetComponent<RectTransform>();
+                        contentArea.anchorMin = Vector2.zero;
+                        contentArea.anchorMax = Vector2.one;
+                        contentArea.offsetMin =
+                                new(context.inFeedCornerInset, context.inFeedCornerInset);
+                        contentArea.offsetMax =
+                                new(-context.inFeedCornerInset, -context.inFeedCornerInset);
+                    }
+
+                    // The media: the whole cell on the scrim template, the top band
+                    // of the column otherwise.
+                    var mediaObject = new GameObject(
+                        MediaObjectName
+                      , typeof(RectTransform)
+                      , typeof(CanvasRenderer)
+                      , typeof(EditorMediaGraphic)
+                      , typeof(Button));
+                    mediaObject.transform.SetParent(contentArea, false);
+                    var mediaRect = mediaObject.GetComponent<RectTransform>();
+                    var mediaGraphic =
+                            mediaObject.GetComponent<EditorMediaGraphic>();
+                    mediaGraphic.raycastTarget = true;
+                    AddOutline(mediaGraphic, elementOutlineColor);
+                    var mediaButton = mediaObject.GetComponent<Button>();
+                    mediaButton.targetGraphic = mediaGraphic;
+                    mediaButton.onClick.AddListener(
+                        () => context.TryOpenUrl(
+                            TestAdClickUrl
+                          , ClickLogText));
+                    context.mediaLabel = CreateOverlayText(
+                        mediaObject.transform
+                      , config.AllowsVideo
+                                ? FlexibleMediaText
+                                : ImageMediaText
+                      , MediaLabelFontSize
+                      , TextAnchor.MiddleCenter
+                      , Color.white);
+                    Stretch(context.mediaLabel.rectTransform);
+                    ScaleToBox(
+                        context.mediaLabel
+                      , context.mediaLabel.rectTransform
+                      , MediaLabelBoxRatio
+                      , MediaLabelMinSize
+                      , MediaLabelMaxSize
+                      , followsShortSide: true);
+
+                    if (scrimTemplate) {
+                        Stretch(mediaRect);
+
+                        // One veil over the whole cell, exactly like the device: no
+                        // uncovered strip above the text block.
+                        var scrimObject = new GameObject(
+                            ScrimObjectName
+                          , typeof(RectTransform)
+                          , typeof(Image));
+                        scrimObject.transform.SetParent(panel, false);
+                        Stretch(scrimObject.GetComponent<RectTransform>());
+                        var scrimImage = scrimObject.GetComponent<Image>();
+                        scrimImage.color = new(0f, 0f, 0f, ScrimAlpha);
+                        scrimImage.raycastTarget = false;
+                    } else {
+                        // The media absorbs whatever the text stack leaves free,
+                        // the way the device's media-top column grows its picture
+                        // instead of keeping an empty band.
+                        var secondaryLineHeight =
+                                (tier is InFeedTier.Compact
+                                        ? InFeedSecondaryFontSize
+                                        : AdvertiserFontSize)
+                                * InFeedTextHeightMultiplier;
+                        var lowerEstimate =
+                                InFeedCompactFontSize
+                                        * InFeedTextHeightMultiplier
+                              + secondaryLineHeight * 2f
+                              + (tier is not InFeedTier.Compact
+                                        ? secondaryLineHeight
+                                        : 0f)
+                              + callToActionBandHeight
+                              + 5 * gap
+                              + 2 * Mathf.Max(gap, 2);
+                        mediaRect.anchorMin = new(0f, 1f);
+                        mediaRect.anchorMax = new(1f, 1f);
+                        mediaRect.pivot = new(0.5f, 1f);
+                        mediaRect.anchoredPosition = Vector2.zero;
+                        mediaRect.sizeDelta = new(
+                            0f
+                          , Mathf.Max(
+                                InFeedMediaFloorDp
+                              , innerHeight - lowerEstimate));
+                    }
+
+                    // The bottom stack: icon by the device's shared-line floor, the
+                    // headline, the body on roomier tiers, then the button.
+                    var contentObject = new GameObject(
+                        ContentObjectName
+                      , typeof(RectTransform)
+                      , typeof(VerticalLayoutGroup)
+                      , typeof(ContentSizeFitter));
+                    contentObject.transform.SetParent(contentArea, false);
+                    var content = contentObject.GetComponent<RectTransform>();
+                    content.anchorMin = new(0f, 0f);
+                    content.anchorMax = new(1f, 0f);
+                    content.pivot = new(0.5f, 0f);
+                    content.anchoredPosition = Vector2.zero;
+                    content.sizeDelta = new(0f, 0f);
+
+                    var stack = contentObject.GetComponent<VerticalLayoutGroup>();
+                    // The device spends no tier inset here - the slot is already
+                    // bounded by the card it sits in. The column's only inset is
+                    // the corner clearance, and the content area above already
+                    // carries it. The scrim template is the exception: its block
+                    // sits over the media on the panel itself, so it pads by its
+                    // own hair of room, floored by the clearance the column did not
+                    // spend. A floor, not a sum: both measure from the same cell
+                    // edge, so adding them would spend that border twice.
+                    var pad = scrimTemplate
+                            ? Mathf.Max(
+                                Mathf.Clamp(
+                                    Mathf.RoundToInt(shortSide * InFeedScrimPaddingRatio)
+                                  , InFeedScrimPaddingMinDp
+                                  , InFeedScrimPaddingMaxDp)
+                              , Mathf.RoundToInt(context.inFeedCornerInset))
+                            : 0;
+                    stack.padding = new(pad, pad, pad, pad);
+                    stack.spacing = gap;
+                    stack.childAlignment = TextAnchor.LowerLeft;
+                    stack.childControlWidth = true;
+                    stack.childControlHeight = true;
+                    stack.childForceExpandWidth = true;
+                    stack.childForceExpandHeight = false;
+
+                    var fitter = contentObject.GetComponent<ContentSizeFitter>();
+                    fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+                    var iconSize = ResolveInFeedIconSize(tier);
+                    var headlineFontSize = tier switch {
+                        InFeedTier.Roomy => FullscreenHeadlineFontSize
+                      , InFeedTier.Regular => CompactHeadlineFontSize
+                      , _ => InFeedCompactFontSize
+                    };
+                    var secondaryFontSize = tier is InFeedTier.Compact
+                            ? InFeedSecondaryFontSize
+                            : AdvertiserFontSize;
+                    var callToActionHeight = Mathf.RoundToInt(
+                        Mathf.Clamp(
+                            shortSide * InFeedCtaShortSideRatio
+                          , InFeedCtaMinHeightDp
+                          , InFeedCtaMaxHeightDp));
+                    var callToActionFontSize = Mathf.Clamp(
+                        Mathf.RoundToInt(
+                            callToActionHeight * InFeedCtaFontHeightRatio)
+                      , InFeedCtaMinFontSize
+                      , CallToActionFontSize);
+
+                    if (scrimTemplate) {
+                        // The device's shared-line floor: the icon only joins the
+                        // headline's line when the line keeps 72dp of text.
+                        var lineTextWidth =
+                                cellWidth - 2 * pad - iconSize - gap;
+                        if (lineTextWidth < MinIconRowTextWidthDp) {
+                            var iconHolder = new GameObject(
+                                IdentityRowObjectName
+                              , typeof(RectTransform)
+                              , typeof(HorizontalLayoutGroup));
+                            iconHolder.transform.SetParent(
+                                contentObject.transform
+                              , false);
+                            var iconHolderLayout =
+                                    iconHolder.GetComponent<HorizontalLayoutGroup>();
+                            iconHolderLayout.childAlignment =
+                                    TextAnchor.MiddleCenter;
+                            iconHolderLayout.childControlWidth = false;
+                            iconHolderLayout.childControlHeight = false;
+                            iconHolderLayout.childForceExpandWidth = false;
+                            iconHolderLayout.childForceExpandHeight = false;
+                            var iconElement = context.CreateIcon(
+                                iconHolder.transform
+                              , iconSize);
+                            iconElement.GetComponent<RectTransform>().sizeDelta =
+                                    new(iconSize, iconSize);
+
+                            context.headlineText = CreateText(
+                                contentObject.transform
+                              , HeadlineText
+                              , headlineFontSize
+                              , TextAnchor.MiddleLeft
+                              , Color.white
+                              , InFeedTextHeightMultiplier);
+                        } else {
+                            var identityRowObject = new GameObject(
+                                IdentityRowObjectName
+                              , typeof(RectTransform)
+                              , typeof(HorizontalLayoutGroup));
+                            identityRowObject.transform.SetParent(
+                                contentObject.transform
+                              , false);
+                            var identityRowLayout =
+                                    identityRowObject
+                                            .GetComponent<HorizontalLayoutGroup>();
+                            identityRowLayout.spacing = gap;
+                            identityRowLayout.childAlignment =
+                                    TextAnchor.MiddleLeft;
+                            identityRowLayout.childControlWidth = true;
+                            identityRowLayout.childControlHeight = true;
+                            identityRowLayout.childForceExpandWidth = false;
+                            identityRowLayout.childForceExpandHeight = false;
+                            context.CreateIcon(identityRowObject.transform, iconSize);
+                            context.headlineText = CreateText(
+                                identityRowObject.transform
+                              , HeadlineText
+                              , headlineFontSize
+                              , TextAnchor.MiddleLeft
+                              , Color.white
+                              , InFeedTextHeightMultiplier);
+                            context.headlineText
+                                    .GetComponent<LayoutElement>()
+                                    .flexibleWidth = 1f;
+                        }
+                        context.headlineLayoutElement =
+                                context.headlineText.GetComponent<LayoutElement>();
+
+                        var body = CreateText(
+                            contentObject.transform
+                          , BodyText
+                          , secondaryFontSize
+                          , TextAnchor.MiddleLeft
+                          , secondaryTextColor
+                          , InFeedTextHeightMultiplier);
+                        body.verticalOverflow = VerticalWrapMode.Truncate;
+
+                        context.callToActionLayoutElement = context.CreateCallToAction(
+                            contentObject.transform
+                          , config.AdUnitId
+                          , callToActionHeight
+                          , callToActionFontSize
+                          , out context.callToActionText);
+                        context.callToActionLayoutElement.minHeight = callToActionHeight;
+                        context.callToActionLayoutElement.preferredHeight =
+                                callToActionHeight;
+                        return content;
+                    }
+
+                    // The media-top column carries the full element set the device
+                    // prefers: headline, body, advertiser - rating on roomier tiers
+                    // - with the icon riding the button's row at the button's
+                    // height.
+                    context.headlineText = CreateText(
+                        contentObject.transform
+                      , HeadlineText
+                      , headlineFontSize
+                      , TextAnchor.MiddleLeft
+                      , Color.white
+                      , InFeedTextHeightMultiplier);
+                    context.headlineLayoutElement =
+                            context.headlineText.GetComponent<LayoutElement>();
+
+                    var bodyLine = CreateText(
+                        contentObject.transform
+                      , BodyText
+                      , secondaryFontSize
+                      , TextAnchor.MiddleLeft
+                      , secondaryTextColor
+                      , InFeedTextHeightMultiplier);
+                    bodyLine.verticalOverflow = VerticalWrapMode.Truncate;
+                    CreateText(
+                        contentObject.transform
+                      , AdvertiserText
+                      , secondaryFontSize
+                      , TextAnchor.MiddleLeft
+                      , secondaryTextColor
+                      , InFeedTextHeightMultiplier);
+                    if (tier is not InFeedTier.Compact) {
+                        CreateText(
+                            contentObject.transform
+                          , StarRatingText
+                          , secondaryFontSize
+                          , TextAnchor.MiddleLeft
+                          , attributionColor
+                          , InFeedTextHeightMultiplier);
+                    }
+
+                    var actionRowObject = new GameObject(
+                        IdentityRowObjectName
+                      , typeof(RectTransform)
+                      , typeof(HorizontalLayoutGroup));
+                    actionRowObject.transform.SetParent(
+                        contentObject.transform
+                      , false);
+                    var actionRowLayout =
+                            actionRowObject.GetComponent<HorizontalLayoutGroup>();
+                    actionRowLayout.spacing = gap;
+                    actionRowLayout.childAlignment = TextAnchor.MiddleLeft;
+                    actionRowLayout.childControlWidth = true;
+                    actionRowLayout.childControlHeight = true;
+                    actionRowLayout.childForceExpandWidth = false;
+                    actionRowLayout.childForceExpandHeight = false;
+                    context.CreateIcon(
+                        actionRowObject.transform
+                      , Mathf.Min(iconSize, callToActionHeight));
+                    context.callToActionLayoutElement = context.CreateCallToAction(
+                        actionRowObject.transform
+                      , config.AdUnitId
+                      , callToActionHeight
+                      , callToActionFontSize
+                      , out context.callToActionText);
+                    context.callToActionLayoutElement.minHeight = callToActionHeight;
+                    context.callToActionLayoutElement.preferredHeight = callToActionHeight;
+                    context.callToActionLayoutElement.flexibleWidth = 1f;
+                    return content;
+
+                    // The device's number, computed the device's way - ceil in pixels -
+                    // then scaled for the canvas.
+                    static float ResolveInFeedCornerInset(
+                        EditorAdConfig config
+                      , float uiScale) {
+                        if (config.RoundCornerPx <= 0) return 0f;
+                        return Mathf.Ceil(config.RoundCornerPx * inFeedCornerInsetRatio)
+                             / uiScale;
+                    }
+
+                    static InFeedTier ResolveInFeedTier(float shortSide) {
+                        if (shortSide >= InFeedRoomyShortSideDp) {
+                            return InFeedTier.Roomy;
+                        }
+                        if (shortSide >= InFeedRegularShortSideDp) {
+                            return InFeedTier.Regular;
+                        }
+                        return InFeedTier.Compact;
+                    }
+
+                    static int ResolveInFeedGap(InFeedTier tier) {
+                        return tier switch {
+                            InFeedTier.Roomy => InFeedRoomyGapDp
+                          , InFeedTier.Regular => InFeedRegularGapDp
+                          , _ => InFeedCompactGapDp
+                        };
+                    }
+
+                    static int ResolveInFeedIconSize(InFeedTier tier) {
+                        return tier switch {
+                            InFeedTier.Roomy => InFeedRoomyIconDp
+                          , InFeedTier.Regular => InFeedRegularIconDp
+                          , _ => InFeedCompactIconDp
+                        };
+                    }
+                }
+
+                // ------------------------------------------------------------------
+                // Badges and controls
+                // ------------------------------------------------------------------
+
+                static RectTransform CreateBadges(EditorAd context, RectTransform panel) {
+                    var attributionObject = new GameObject(
+                        AdAttributionText
+                      , typeof(RectTransform)
+                      , typeof(Image));
+                    attributionObject.transform.SetParent(panel, false);
+                    context.attributionRect =
+                            attributionObject.GetComponent<RectTransform>();
+                    SetTopLeftRect(
+                        context.attributionRect
+                      , Vector2.zero
+                      , new(
+                            AttributionWidthDp
+                          , AttributionHeightDp));
+                    attributionObject.GetComponent<Image>().color =
+                            attributionColor;
+                    context.attributionText = CreateOverlayText(
+                        attributionObject.transform
+                      , AdAttributionText
+                      , AttributionFontSize
+                      , TextAnchor.MiddleCenter
+                      , Color.black);
+                    Stretch(context.attributionText.rectTransform);
+                    context.attributionText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    ScaleToBox(
+                        context.attributionText
+                      , context.attributionText.rectTransform
+                      , AttributionTextBoxRatio
+                      , AttributionTextMinSize
+                      , AttributionTextMaxSize);
+
+                    var adChoicesObject = new GameObject(
+                        AdChoicesText
+                      , typeof(RectTransform)
+                      , typeof(CanvasRenderer)
+                      , typeof(EditorAdChoicesGraphic)
+                      , typeof(Button));
+                    adChoicesObject.transform.SetParent(panel, false);
+                    var adChoicesRect =
+                            adChoicesObject.GetComponent<RectTransform>();
+                    PlaceAdChoices(adChoicesRect, safeTopInset: 0f);
+                    var graphic =
+                            adChoicesObject
+                                    .GetComponent<EditorAdChoicesGraphic>();
+                    graphic.raycastTarget = true;
+                    var button = adChoicesObject.GetComponent<Button>();
+                    button.targetGraphic = graphic;
+                    button.onClick.AddListener(
+                        () => context.TryOpenUrl(
+                            AdChoicesUrl
+                          , AdChoicesClickLogText));
+                    return adChoicesRect;
+                }
+
+                static void CreateControls(
+                    EditorAd context
+                  , RectTransform panel
+                  , EditorAdConfig config) {
+                    if (config.Mode is EditorAdMode.InFeed) return;
+
+                    // Random is resolved once per presentation, the way the device
+                    // does it; the relative timer modes then read that answer.
+                    var closeOnLeft = config.Close.CloseSide switch {
+                        CloseSide.Left  => true
+                      , CloseSide.Right => false
+                      , _                  => UnityEngine.Random.value < 0.5f
+                    };
+                    context.closeControlOnLeft = closeOnLeft;
+                    context.closeButton = CreateControlButton(
+                        panel
+                      , CloseObjectName
+                      , CloseText
+                      , CloseFontSize
+                      , closeOnLeft);
+                    DrawCloseGlyph(context.closeButton);
+                    // Closes at once, where a device waits for the redirect to take
+                    // the screen before closing. There is nothing to wait for here:
+                    // opening a URL hands it to the desktop browser and the Editor
+                    // never loses focus, so the wait would only ever end on its
+                    // timeout.
+                    context.closeButton.onClick.AddListener(() => {
+                        if (config.Close.RedirectOnClose) {
+                            context.TryOpenUrl(TestAdClickUrl, ClickLogText);
+                        }
+                        context.Dismiss();
+                    });
+
+                    context.countdownControlOnLeft = config.Close.TimerSide switch {
+                        TimerSide.Left            => true
+                      , TimerSide.Right           => false
+                      , TimerSide.SameAsClose     => closeOnLeft
+                      , TimerSide.OppositeOfClose => !closeOnLeft
+                      , _                         => UnityEngine.Random.value < 0.5f
+                    };
+                    context.countdownControl = CreateControlText(
+                        panel
+                      , CountdownObjectName
+                      , config.Close.Cooldown.ToString()
+                      , CountdownFontSize
+                      , context.countdownControlOnLeft
+                      , out context.countdownText);
+                    context.countdownRemaining = config.Close.Cooldown;
+
+                    var countdownFinished = config.Close.Cooldown <= 0;
+                    context.closeButton.gameObject.SetActive(countdownFinished);
+                    context.countdownControl.SetActive(!countdownFinished);
+
+                    // The close mark drawn, not typed - U+2715 has no single font behind
+                    // it across OEMs, so the device strokes it and the preview rasterizes
+                    // the same strokes.
+                    static void DrawCloseGlyph(Button closeButton) {
+                        var label = closeButton.GetComponentInChildren<Text>();
+                        if (label != null) label.text = string.Empty;
+
+                        var glyph = new GameObject(
+                            "CloseGlyph"
+                          , typeof(RectTransform)
+                          , typeof(Image));
+                        glyph.transform.SetParent(closeButton.transform, false);
+                        Stretch(glyph.GetComponent<RectTransform>());
+
+                        var image = glyph.GetComponent<Image>();
+                        image.sprite         = CloseGlyphSprite();
+                        image.color          = Color.white;
+                        image.preserveAspect = true;
+                        image.raycastTarget  = false;
+
+                        static Sprite CloseGlyphSprite() {
+                            if (closeGlyphSprite != null) return closeGlyphSprite;
+
+                            // Four texels per unit keeps the edge crisp at any preview scale.
+                            const int TexelsPerUnit = 4;
+                            var size   = Mathf.RoundToInt(ControlSizeDp * TexelsPerUnit);
+                            var center = new Vector2(size * .5f, size * .5f);
+                            var half   = size * CloseGlyphSpanRatio * .5f;
+                            var radius = CloseGlyphStrokeDp * TexelsPerUnit * .5f;
+                            var a1 = center + new Vector2(-half, -half);
+                            var b1 = center + new Vector2( half,  half);
+                            var a2 = center + new Vector2(-half,  half);
+                            var b2 = center + new Vector2( half, -half);
+
+                            var pixels = new Color32[size * size];
+                            for (var y = 0; y < size; ++y) {
+                                for (var x = 0; x < size; ++x) {
+                                    var p = new Vector2(x + .5f, y + .5f);
+                                    var d = Mathf.Min(
+                                        DistanceToSegment(p, a1, b1)
+                                      , DistanceToSegment(p, a2, b2));
+                                    // One texel of falloff past the stroke's edge.
+                                    var alpha = Mathf.Clamp01(radius + .5f - d);
+                                    pixels[y * size + x] = new Color32(
+                                        255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                                }
+                            }
+
+                            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
+                                wrapMode   = TextureWrapMode.Clamp
+                              , filterMode = FilterMode.Bilinear
+                              , hideFlags  = HideFlags.HideAndDontSave
+                            };
+                            texture.SetPixels32(pixels);
+                            texture.Apply();
+
+                            closeGlyphSprite = Sprite.Create(
+                                texture
+                              , new Rect(0f, 0f, size, size)
+                              , new Vector2(.5f, .5f)
+                              , TexelsPerUnit);
+                            closeGlyphSprite.hideFlags = HideFlags.HideAndDontSave;
+                            return closeGlyphSprite;
+
+                            static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b) {
+                                var ab = b - a;
+                                var t  = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                                return Vector2.Distance(p, a + ab * t);
+                            }
+                        }
+                    }
+
+                    static Button CreateControlButton(
+                        RectTransform panel
+                      , string objectName
+                      , string text
+                      , int fontSize
+                      , bool onLeft) {
+                        var buttonObject = new GameObject(
+                            objectName
+                          , typeof(RectTransform)
+                          , typeof(Image)
+                          , typeof(Button));
+                        buttonObject.transform.SetParent(panel, false);
+
+                        var rect = buttonObject.GetComponent<RectTransform>();
+                        SetControlRect(rect, onLeft);
+
+                        var image = buttonObject.GetComponent<Image>();
+                        image.color = controlColor;
+
+                        var button = buttonObject.GetComponent<Button>();
+                        button.targetGraphic = image;
+
+                        var label = CreateOverlayText(
+                            buttonObject.transform
+                          , text
+                          , fontSize
+                          , TextAnchor.MiddleCenter
+                          , Color.white);
+                        Stretch(label.rectTransform);
+                        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                        label.verticalOverflow = VerticalWrapMode.Overflow;
+                        return button;
+                    }
+
+                    static GameObject CreateControlText(
+                        RectTransform panel
+                      , string objectName
+                      , string text
+                      , int fontSize
+                      , bool onLeft
+                      , out Text label) {
+                        var controlObject = new GameObject(
+                            objectName
+                          , typeof(RectTransform)
+                          , typeof(Image));
+                        controlObject.transform.SetParent(panel, false);
+                        var controlRect =
+                                controlObject.GetComponent<RectTransform>();
+                        SetControlRect(controlRect, onLeft);
+                        controlObject.GetComponent<Image>().color = controlColor;
+
+                        label = CreateOverlayText(
+                            controlObject.transform
+                          , text
+                          , fontSize
+                          , TextAnchor.MiddleCenter
+                          , Color.white);
+                        Stretch(label.rectTransform);
+                        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                        label.verticalOverflow = VerticalWrapMode.Overflow;
+                        return controlObject;
+                    }
+                }
+            }
         }
 
         internal void Dismiss() {
@@ -257,202 +1305,12 @@ namespace RiseOn.NativeAdMob.Editor {
             RefreshResponsiveLayout(true);
         }
 
-        private void Initialize(
-            EditorAdConfig config
-          , Action dismissedCallback) {
-            this.config = config;
-            onDismissed = dismissedCallback;
-            pausesGame = config.PausesGame;
-
-            var canvas = GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = ResolveCanvasSortingOrder(config.Mode);
-
-            canvasScaler = GetComponent<CanvasScaler>();
-            canvasScaler.uiScaleMode =
-                    CanvasScaler.ScaleMode.ConstantPixelSize;
-            canvasScaler.scaleFactor = ResolveUIScale();
-
-            panel = CreatePanel(config);
-            if (config.Mode is EditorAdMode.InFeed) {
-                content = CreateInFeedContent(panel, config);
-            } else {
-                content = CreateContent(panel, config);
-            }
-            adChoicesRect = CreateBadges(panel);
-            CreateControls(panel, config);
-            Canvas.ForceUpdateCanvases();
-            RefreshResponsiveLayout(true);
-
-            // Through the shared holder count, not straight onto timeScale:
-            // the full-screen cover may be holding the game stopped too, and
-            // this ad closing must not restart it underneath the cover.
-            if (pausesGame) {
-                EditorPause.Acquire();
-                holdsPause = true;
-            }
-        }
-
-        private static int ResolveCanvasSortingOrder(
-            EditorAdMode mode) {
-            return mode switch {
-                EditorAdMode.FullScreen =>
-                        EditorSortingOrder.FullScreenAd
-              , EditorAdMode.Collapsible =>
-                        EditorSortingOrder.HalfScreenAd
-              , _ => EditorSortingOrder.InFeedAd
-            };
-        }
-
-        private RectTransform CreatePanel(
-            EditorAdConfig config) {
-            var panelObject = new GameObject(
-                PanelObjectName
-              , typeof(RectTransform)
-              , typeof(CanvasRenderer)
-              , typeof(Image)
-              , typeof(Button));
-            panelObject.transform.SetParent(transform, false);
-
-            var panel = panelObject.GetComponent<RectTransform>();
-            ApplyPanelRect(
-                panel
-              , config
-              , ResolveUIScale()
-              , 0f);
-
-            panelGraphic = panelObject.GetComponent<Image>();
-            // The device paints exactly the color the caller named, so the
-            // preview does too - INCLUDING a fully transparent one. Reading
-            // alpha 0 as "nothing was set" and substituting a house color
-            // made the preview disagree with both device sides on the one
-            // case a caller has to be able to ask for: no backdrop at all.
-            panelGraphic.color = config.BackgroundColor;
-            var backgroundIsClickable =
-                    config.Mode is not EditorAdMode.InFeed;
-            panelGraphic.raycastTarget = backgroundIsClickable;
-
-            var panelButton = panelObject.GetComponent<Button>();
-            panelButton.targetGraphic = panelGraphic;
-            panelButton.transition = Selectable.Transition.None;
-            panelButton.interactable = backgroundIsClickable;
-            if (backgroundIsClickable) {
-                panelButton.onClick.AddListener(
-                    () => TryOpenUrl(
-                        TestAdClickUrl
-                      , ClickLogText));
-            }
-            if (config.Mode is EditorAdMode.InFeed
-                    && config.RoundCornerPx > 0) {
-                ApplyRoundedCorners(panelObject, panel, config);
-            }
-            return panel;
-        }
-
-        // The device rounds the cell's backdrop and clips everything inside
-        // to the same curve. Here the panel's Image carries the curve as a
-        // sliced sprite and a Mask cuts the children to it; the visible
-        // backdrop moves to a child, because a Mask reads the alpha of its
-        // own graphic - a transparent color, a real answer on the device,
-        // would otherwise erase the mask along with the paint.
-        private void ApplyRoundedCorners(
-            GameObject panelObject
-          , RectTransform panel
-          , EditorAdConfig config) {
-            panelGraphic.sprite = RoundedRectSprite(
-                config.RoundCornerPx / ResolveUIScale());
-            panelGraphic.type = Image.Type.Sliced;
-            // A sliced sprite's border is divided by sprite.pixelsPerUnit /
-            // canvas.referencePixelsPerUnit before it is drawn. The sprite
-            // below is rasterized at a few texels per unit, so that ratio
-            // would blow its border up a hundredfold and leave the mask a
-            // blob with no straight edges at all. The multiplier cancels the
-            // canvas half of the ratio exactly, which puts the border back
-            // in the units the sprite was drawn in.
-            var canvas = GetComponent<Canvas>();
-            if (canvas != null) {
-                panelGraphic.pixelsPerUnitMultiplier =
-                        canvas.referencePixelsPerUnit;
-            }
-            panelGraphic.color = Color.white;
-            var mask = panelObject.AddComponent<Mask>();
-            mask.showMaskGraphic = false;
-
-            var backdropObject = new GameObject(
-                BackdropObjectName
-              , typeof(RectTransform)
-              , typeof(Image));
-            backdropObject.transform.SetParent(panel, false);
-            backdropObject.transform.SetAsFirstSibling();
-            Stretch(backdropObject.GetComponent<RectTransform>());
-            var backdrop = backdropObject.GetComponent<Image>();
-            backdrop.color = config.BackgroundColor;
-            backdrop.raycastTarget = false;
-        }
-
         // One sliced sprite per radius: the four corner cells hold the arc,
         // the center stretches. Rasterized from the rounded box's distance
         // field, the way the close glyph is, so the edge is anti-aliased
         // at any preview scale.
         private static readonly Dictionary<int, Sprite> roundedRectSprites =
                 new();
-
-        private static Sprite RoundedRectSprite(float radius) {
-            const int texelsPerUnit = 4;
-            var r = Mathf.Max(1, Mathf.RoundToInt(radius * texelsPerUnit));
-            if (roundedRectSprites.TryGetValue(r, out var cached)
-                    && cached != null) {
-                return cached;
-            }
-
-            var size = 2 * r + 2;
-            var half = new Vector2(size * .5f, size * .5f);
-            var pixels = new Color32[size * size];
-            for (var y = 0; y < size; ++y) {
-                for (var x = 0; x < size; ++x) {
-                    var p = new Vector2(x + .5f, y + .5f) - half;
-                    var q = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y))
-                          - half
-                          + Vector2.one * r;
-                    var d = Vector2.Max(q, Vector2.zero).magnitude
-                          + Mathf.Min(Mathf.Max(q.x, q.y), 0f)
-                          - r;
-                    var alpha = Mathf.Clamp01(.5f - d);
-                    pixels[y * size + x] = new Color32(
-                        255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
-                }
-            }
-
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
-                wrapMode   = TextureWrapMode.Clamp
-              , filterMode = FilterMode.Bilinear
-              , hideFlags  = HideFlags.HideAndDontSave
-            };
-            texture.SetPixels32(pixels);
-            texture.Apply();
-
-            var sprite = Sprite.Create(
-                texture
-              , new Rect(0f, 0f, size, size)
-              , new Vector2(.5f, .5f)
-              , texelsPerUnit
-              , 0
-              , SpriteMeshType.FullRect
-              , new Vector4(r, r, r, r));
-            sprite.hideFlags = HideFlags.HideAndDontSave;
-            roundedRectSprites[r] = sprite;
-            return sprite;
-        }
-
-        // The device's number, computed the device's way - ceil in pixels -
-        // then scaled for the canvas.
-        private static float ResolveInFeedCornerInset(
-            EditorAdConfig config
-          , float uiScale) {
-            if (config.RoundCornerPx <= 0) return 0f;
-            return Mathf.Ceil(config.RoundCornerPx * inFeedCornerInsetRatio)
-                 / uiScale;
-        }
 
         private static void ApplyPanelRect(
             RectTransform panel
@@ -511,177 +1369,6 @@ namespace RiseOn.NativeAdMob.Editor {
             panel.sizeDelta = new(width, height);
         }
 
-        // ------------------------------------------------------------------
-        // Overlay content - the stacked layout the device renders: media
-        // bleeding edge to edge, the identity row, the body and a full-width
-        // call to action, with the corner controls overlaid at the top.
-        // ------------------------------------------------------------------
-
-        private RectTransform CreateContent(
-            RectTransform panel
-          , EditorAdConfig config) {
-            var fullScreen = config.Mode is EditorAdMode.FullScreen;
-            var contentObject = new GameObject(
-                ContentObjectName
-              , typeof(RectTransform)
-              , typeof(EditorAdaptiveLayoutGroup));
-            contentObject.transform.SetParent(panel, false);
-
-            var content = contentObject.GetComponent<RectTransform>();
-            content.anchorMin = Vector2.zero;
-            content.anchorMax = Vector2.one;
-            // Both overlay modes share the device's inset: the media box is
-            // an element like every other, 5dp off the sides, sitting below
-            // the control band.
-            content.offsetMin = new(
-                ContentHorizontalPaddingDp
-              , 0f);
-            content.offsetMax = new(
-                -ContentHorizontalPaddingDp
-              , -ControlSizeDp);
-
-            contentLayout =
-                    contentObject
-                            .GetComponent<EditorAdaptiveLayoutGroup>();
-            ConfigureContentLayout(contentLayout);
-            if (fullScreen) {
-                contentLayout.childAlignment = TextAnchor.LowerCenter;
-            }
-
-            var mediaText = config.AllowsVideo
-                    ? FlexibleMediaText
-                    : ImageMediaText;
-            mediaLayoutElement =
-                    CreateMedia(
-                        content
-                      , mediaText
-                      , MediaMinSizeDp
-                      , out mediaLabel);
-
-            var detailsObject = new GameObject(
-                DetailsObjectName
-              , typeof(RectTransform)
-              , typeof(VerticalLayoutGroup)
-              , typeof(LayoutElement));
-            detailsObject.transform.SetParent(content, false);
-            detailsLayoutElement =
-                    detailsObject.GetComponent<LayoutElement>();
-            detailsLayoutElement.flexibleWidth = 1f;
-            detailsLayout =
-                    detailsObject.GetComponent<VerticalLayoutGroup>();
-            detailsLayout.spacing = ContentSpacingDp;
-            detailsLayout.childAlignment = TextAnchor.MiddleLeft;
-            detailsLayout.childControlWidth = true;
-            detailsLayout.childControlHeight = true;
-            detailsLayout.childForceExpandWidth = true;
-            detailsLayout.childForceExpandHeight = false;
-
-            var identityTextParent =
-                    CreateIdentityRow(detailsObject.transform);
-            var headlineFontSize = fullScreen
-                    ? FullscreenHeadlineFontSize
-                    : CompactHeadlineFontSize;
-            headlineText = CreateText(
-                identityTextParent
-              , HeadlineText
-              , headlineFontSize
-              , TextAnchor.MiddleLeft
-              , Color.white);
-            headlineLayoutElement =
-                    headlineText.GetComponent<LayoutElement>();
-
-            CreateText(
-                identityTextParent
-              , AdvertiserText
-              , AdvertiserFontSize
-              , TextAnchor.MiddleLeft
-              , secondaryTextColor);
-            CreateText(
-                identityTextParent
-              , StarRatingText
-              , RatingFontSize
-              , TextAnchor.MiddleLeft
-              , attributionColor);
-            CreateText(
-                detailsObject.transform
-              , BodyText
-              , BodyFontSize
-              , TextAnchor.MiddleLeft
-              , secondaryTextColor);
-
-            callToActionLayoutElement = CreateCallToAction(
-                detailsObject.transform
-              , config.AdUnitId
-              , CallToActionHeightDp
-              , CallToActionFontSize
-              , out callToActionText);
-            return content;
-        }
-
-        private static void ConfigureContentLayout(
-            EditorAdaptiveLayoutGroup layout) {
-            layout.IsVertical = true;
-            layout.spacing = ContentSpacingDp;
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-        }
-
-        private Transform CreateIdentityRow(Transform parent) {
-            var identityRowObject = new GameObject(
-                IdentityRowObjectName
-              , typeof(RectTransform)
-              , typeof(HorizontalLayoutGroup)
-              , typeof(LayoutElement));
-            identityRowObject.transform.SetParent(parent, false);
-            identityRowRect =
-                    identityRowObject.GetComponent<RectTransform>();
-
-            var identityRowLayout =
-                    identityRowObject.GetComponent<HorizontalLayoutGroup>();
-            identityRowLayout.spacing = IconGapDp;
-            identityRowLayout.childAlignment = TextAnchor.MiddleLeft;
-            identityRowLayout.childControlWidth = true;
-            identityRowLayout.childControlHeight = true;
-            identityRowLayout.childForceExpandWidth = false;
-            identityRowLayout.childForceExpandHeight = false;
-
-            var identityRowLayoutElement =
-                    identityRowObject.GetComponent<LayoutElement>();
-            identityRowLayoutElement.minHeight = IconSizeDp;
-            identityRowLayoutElement.flexibleWidth = 1f;
-
-            iconLayoutElement = CreateIcon(
-                identityRowObject.transform
-              , IconSizeDp);
-
-            var identityTextObject = new GameObject(
-                IdentityTextObjectName
-              , typeof(RectTransform)
-              , typeof(VerticalLayoutGroup)
-              , typeof(LayoutElement));
-            identityTextObject.transform.SetParent(
-                identityRowObject.transform
-              , false);
-            identityTextRect =
-                    identityTextObject.GetComponent<RectTransform>();
-
-            var identityTextLayout =
-                    identityTextObject.GetComponent<VerticalLayoutGroup>();
-            identityTextLayout.childAlignment = TextAnchor.MiddleLeft;
-            identityTextLayout.childControlWidth = true;
-            identityTextLayout.childControlHeight = true;
-            identityTextLayout.childForceExpandWidth = true;
-            identityTextLayout.childForceExpandHeight = false;
-
-            var identityTextLayoutElement =
-                    identityTextObject.GetComponent<LayoutElement>();
-            identityTextLayoutElement.flexibleWidth = 1f;
-            return identityTextObject.transform;
-        }
-
         private LayoutElement CreateIcon(
             Transform parent
           , int sizeDp) {
@@ -724,53 +1411,6 @@ namespace RiseOn.NativeAdMob.Editor {
               , IconTextBoxRatio
               , IconTextMinSize
               , IconTextMaxSize
-              , followsShortSide: true);
-            return layout;
-        }
-
-        private LayoutElement CreateMedia(
-            Transform parent
-          , string text
-          , float minimumHeight
-          , out Text label) {
-            var mediaObject = new GameObject(
-                MediaObjectName
-              , typeof(RectTransform)
-              , typeof(CanvasRenderer)
-              , typeof(EditorMediaGraphic)
-              , typeof(Button)
-              , typeof(LayoutElement));
-            mediaObject.transform.SetParent(parent, false);
-
-            var graphic =
-                    mediaObject.GetComponent<EditorMediaGraphic>();
-            graphic.raycastTarget = true;
-            AddOutline(graphic, elementOutlineColor);
-
-            var button = mediaObject.GetComponent<Button>();
-            button.targetGraphic = graphic;
-            button.onClick.AddListener(
-                () => TryOpenUrl(
-                    TestAdClickUrl
-                  , ClickLogText));
-
-            var layout = mediaObject.GetComponent<LayoutElement>();
-            layout.minHeight = minimumHeight;
-            layout.flexibleHeight = 1f;
-
-            label = CreateOverlayText(
-                mediaObject.transform
-              , text
-              , MediaLabelFontSize
-              , TextAnchor.MiddleCenter
-              , Color.white);
-            Stretch(label.rectTransform);
-            ScaleToBox(
-                label
-              , label.rectTransform
-              , MediaLabelBoxRatio
-              , MediaLabelMinSize
-              , MediaLabelMaxSize
               , followsShortSide: true);
             return layout;
         }
@@ -820,506 +1460,9 @@ namespace RiseOn.NativeAdMob.Editor {
             return layout;
         }
 
-        // ------------------------------------------------------------------
-        // In-feed content - the two representative device templates. A
-        // compact cell renders the scrim template: the media as the cell's
-        // background under one full veil, the texts and button over it. A
-        // larger cell renders the media-top column.
-        // ------------------------------------------------------------------
-
-        private RectTransform CreateInFeedContent(
-            RectTransform panel
-          , EditorAdConfig config) {
-            var uiScale = ResolveUIScale();
-            var cellWidth = Mathf.Max(1f, config.SizePx.x / uiScale);
-            var cellHeight = Mathf.Max(1f, config.SizePx.y / uiScale);
-            var shortSide = Mathf.Min(cellWidth, cellHeight);
-            // The corner clearance, and the cell that is left inside it:
-            // what the device's outer column measures against once it has
-            // spent the clearance as its padding.
-            inFeedCornerInset = ResolveInFeedCornerInset(config, uiScale);
-            var innerWidth = Mathf.Max(1f, cellWidth - 2f * inFeedCornerInset);
-            var innerHeight = Mathf.Max(1f, cellHeight - 2f * inFeedCornerInset);
-            var tier = ResolveInFeedTier(shortSide);
-            var gap = ResolveInFeedGap(tier);
-            var headlineHeight =
-                    InFeedCompactFontSize * TextHeightMultiplier;
-            var callToActionBandHeight = Mathf.Clamp(
-                shortSide * InFeedCtaShortSideRatio
-              , InFeedCtaMinHeightDp
-              , InFeedCtaMaxHeightDp);
-            // The device rule: the scrim template is how media survives a
-            // cell that cannot host a dedicated media band; any cell that
-            // fits the band gets the media-top column.
-            var mediaBandEstimate =
-                    InFeedMediaFloorDp
-                  + headlineHeight
-                  + callToActionBandHeight
-                  + 4 * gap;
-            var scrimTemplate = innerHeight < mediaBandEstimate
-                    || innerWidth < InFeedMediaFloorDp;
-
-            // Where the column's content lives. On the scrim template the
-            // picture is the cell's background and runs under the curve, so
-            // everything stays on the panel and only the text block stands
-            // back; every other template stands its whole column back from
-            // the corners, the way the device pads its outer column.
-            var contentArea = panel;
-            if (!scrimTemplate && inFeedCornerInset > 0f) {
-                var contentAreaObject = new GameObject(
-                    ContentAreaObjectName
-                  , typeof(RectTransform));
-                contentAreaObject.transform.SetParent(panel, false);
-                contentArea = contentAreaObject.GetComponent<RectTransform>();
-                contentArea.anchorMin = Vector2.zero;
-                contentArea.anchorMax = Vector2.one;
-                contentArea.offsetMin =
-                        new(inFeedCornerInset, inFeedCornerInset);
-                contentArea.offsetMax =
-                        new(-inFeedCornerInset, -inFeedCornerInset);
-            }
-
-            // The media: the whole cell on the scrim template, the top band
-            // of the column otherwise.
-            var mediaObject = new GameObject(
-                MediaObjectName
-              , typeof(RectTransform)
-              , typeof(CanvasRenderer)
-              , typeof(EditorMediaGraphic)
-              , typeof(Button));
-            mediaObject.transform.SetParent(contentArea, false);
-            var mediaRect = mediaObject.GetComponent<RectTransform>();
-            var mediaGraphic =
-                    mediaObject.GetComponent<EditorMediaGraphic>();
-            mediaGraphic.raycastTarget = true;
-            AddOutline(mediaGraphic, elementOutlineColor);
-            var mediaButton = mediaObject.GetComponent<Button>();
-            mediaButton.targetGraphic = mediaGraphic;
-            mediaButton.onClick.AddListener(
-                () => TryOpenUrl(
-                    TestAdClickUrl
-                  , ClickLogText));
-            mediaLabel = CreateOverlayText(
-                mediaObject.transform
-              , config.AllowsVideo
-                        ? FlexibleMediaText
-                        : ImageMediaText
-              , MediaLabelFontSize
-              , TextAnchor.MiddleCenter
-              , Color.white);
-            Stretch(mediaLabel.rectTransform);
-            ScaleToBox(
-                mediaLabel
-              , mediaLabel.rectTransform
-              , MediaLabelBoxRatio
-              , MediaLabelMinSize
-              , MediaLabelMaxSize
-              , followsShortSide: true);
-
-            if (scrimTemplate) {
-                Stretch(mediaRect);
-
-                // One veil over the whole cell, exactly like the device: no
-                // uncovered strip above the text block.
-                var scrimObject = new GameObject(
-                    ScrimObjectName
-                  , typeof(RectTransform)
-                  , typeof(Image));
-                scrimObject.transform.SetParent(panel, false);
-                Stretch(scrimObject.GetComponent<RectTransform>());
-                var scrimImage = scrimObject.GetComponent<Image>();
-                scrimImage.color = new(0f, 0f, 0f, ScrimAlpha);
-                scrimImage.raycastTarget = false;
-            } else {
-                // The media absorbs whatever the text stack leaves free,
-                // the way the device's media-top column grows its picture
-                // instead of keeping an empty band.
-                var secondaryLineHeight =
-                        (tier is InFeedTier.Compact
-                                ? InFeedSecondaryFontSize
-                                : AdvertiserFontSize)
-                        * InFeedTextHeightMultiplier;
-                var lowerEstimate =
-                        InFeedCompactFontSize
-                                * InFeedTextHeightMultiplier
-                      + secondaryLineHeight * 2f
-                      + (tier is not InFeedTier.Compact
-                                ? secondaryLineHeight
-                                : 0f)
-                      + callToActionBandHeight
-                      + 5 * gap
-                      + 2 * Mathf.Max(gap, 2);
-                mediaRect.anchorMin = new(0f, 1f);
-                mediaRect.anchorMax = new(1f, 1f);
-                mediaRect.pivot = new(0.5f, 1f);
-                mediaRect.anchoredPosition = Vector2.zero;
-                mediaRect.sizeDelta = new(
-                    0f
-                  , Mathf.Max(
-                        InFeedMediaFloorDp
-                      , innerHeight - lowerEstimate));
-            }
-
-            // The bottom stack: icon by the device's shared-line floor, the
-            // headline, the body on roomier tiers, then the button.
-            var contentObject = new GameObject(
-                ContentObjectName
-              , typeof(RectTransform)
-              , typeof(VerticalLayoutGroup)
-              , typeof(ContentSizeFitter));
-            contentObject.transform.SetParent(contentArea, false);
-            var content = contentObject.GetComponent<RectTransform>();
-            content.anchorMin = new(0f, 0f);
-            content.anchorMax = new(1f, 0f);
-            content.pivot = new(0.5f, 0f);
-            content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new(0f, 0f);
-
-            var stack = contentObject.GetComponent<VerticalLayoutGroup>();
-            // The device spends no tier inset here - the slot is already
-            // bounded by the card it sits in. The column's only inset is
-            // the corner clearance, and the content area above already
-            // carries it. The scrim template is the exception: its block
-            // sits over the media on the panel itself, so it pads by its
-            // own hair of room, floored by the clearance the column did not
-            // spend. A floor, not a sum: both measure from the same cell
-            // edge, so adding them would spend that border twice.
-            var pad = scrimTemplate
-                    ? Mathf.Max(
-                        Mathf.Clamp(
-                            Mathf.RoundToInt(shortSide * InFeedScrimPaddingRatio)
-                          , InFeedScrimPaddingMinDp
-                          , InFeedScrimPaddingMaxDp)
-                      , Mathf.RoundToInt(inFeedCornerInset))
-                    : 0;
-            stack.padding = new(pad, pad, pad, pad);
-            stack.spacing = gap;
-            stack.childAlignment = TextAnchor.LowerLeft;
-            stack.childControlWidth = true;
-            stack.childControlHeight = true;
-            stack.childForceExpandWidth = true;
-            stack.childForceExpandHeight = false;
-
-            var fitter = contentObject.GetComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var iconSize = ResolveInFeedIconSize(tier);
-            var headlineFontSize = tier switch {
-                InFeedTier.Roomy => FullscreenHeadlineFontSize
-              , InFeedTier.Regular => CompactHeadlineFontSize
-              , _ => InFeedCompactFontSize
-            };
-            var secondaryFontSize = tier is InFeedTier.Compact
-                    ? InFeedSecondaryFontSize
-                    : AdvertiserFontSize;
-            var callToActionHeight = Mathf.RoundToInt(
-                Mathf.Clamp(
-                    shortSide * InFeedCtaShortSideRatio
-                  , InFeedCtaMinHeightDp
-                  , InFeedCtaMaxHeightDp));
-            var callToActionFontSize = Mathf.Clamp(
-                Mathf.RoundToInt(
-                    callToActionHeight * InFeedCtaFontHeightRatio)
-              , InFeedCtaMinFontSize
-              , CallToActionFontSize);
-
-            if (scrimTemplate) {
-                // The device's shared-line floor: the icon only joins the
-                // headline's line when the line keeps 72dp of text.
-                var lineTextWidth =
-                        cellWidth - 2 * pad - iconSize - gap;
-                if (lineTextWidth < MinIconRowTextWidthDp) {
-                    var iconHolder = new GameObject(
-                        IdentityRowObjectName
-                      , typeof(RectTransform)
-                      , typeof(HorizontalLayoutGroup));
-                    iconHolder.transform.SetParent(
-                        contentObject.transform
-                      , false);
-                    var iconHolderLayout =
-                            iconHolder.GetComponent<HorizontalLayoutGroup>();
-                    iconHolderLayout.childAlignment =
-                            TextAnchor.MiddleCenter;
-                    iconHolderLayout.childControlWidth = false;
-                    iconHolderLayout.childControlHeight = false;
-                    iconHolderLayout.childForceExpandWidth = false;
-                    iconHolderLayout.childForceExpandHeight = false;
-                    var iconElement = CreateIcon(
-                        iconHolder.transform
-                      , iconSize);
-                    iconElement.GetComponent<RectTransform>().sizeDelta =
-                            new(iconSize, iconSize);
-
-                    headlineText = CreateText(
-                        contentObject.transform
-                      , HeadlineText
-                      , headlineFontSize
-                      , TextAnchor.MiddleLeft
-                      , Color.white
-                      , InFeedTextHeightMultiplier);
-                } else {
-                    var identityRowObject = new GameObject(
-                        IdentityRowObjectName
-                      , typeof(RectTransform)
-                      , typeof(HorizontalLayoutGroup));
-                    identityRowObject.transform.SetParent(
-                        contentObject.transform
-                      , false);
-                    var identityRowLayout =
-                            identityRowObject
-                                    .GetComponent<HorizontalLayoutGroup>();
-                    identityRowLayout.spacing = gap;
-                    identityRowLayout.childAlignment =
-                            TextAnchor.MiddleLeft;
-                    identityRowLayout.childControlWidth = true;
-                    identityRowLayout.childControlHeight = true;
-                    identityRowLayout.childForceExpandWidth = false;
-                    identityRowLayout.childForceExpandHeight = false;
-                    CreateIcon(identityRowObject.transform, iconSize);
-                    headlineText = CreateText(
-                        identityRowObject.transform
-                      , HeadlineText
-                      , headlineFontSize
-                      , TextAnchor.MiddleLeft
-                      , Color.white
-                      , InFeedTextHeightMultiplier);
-                    headlineText
-                            .GetComponent<LayoutElement>()
-                            .flexibleWidth = 1f;
-                }
-                headlineLayoutElement =
-                        headlineText.GetComponent<LayoutElement>();
-
-                var body = CreateText(
-                    contentObject.transform
-                  , BodyText
-                  , secondaryFontSize
-                  , TextAnchor.MiddleLeft
-                  , secondaryTextColor
-                  , InFeedTextHeightMultiplier);
-                body.verticalOverflow = VerticalWrapMode.Truncate;
-
-                callToActionLayoutElement = CreateCallToAction(
-                    contentObject.transform
-                  , config.AdUnitId
-                  , callToActionHeight
-                  , callToActionFontSize
-                  , out callToActionText);
-                callToActionLayoutElement.minHeight = callToActionHeight;
-                callToActionLayoutElement.preferredHeight =
-                        callToActionHeight;
-                return content;
-            }
-
-            // The media-top column carries the full element set the device
-            // prefers: headline, body, advertiser - rating on roomier tiers
-            // - with the icon riding the button's row at the button's
-            // height.
-            headlineText = CreateText(
-                contentObject.transform
-              , HeadlineText
-              , headlineFontSize
-              , TextAnchor.MiddleLeft
-              , Color.white
-              , InFeedTextHeightMultiplier);
-            headlineLayoutElement =
-                    headlineText.GetComponent<LayoutElement>();
-
-            var bodyLine = CreateText(
-                contentObject.transform
-              , BodyText
-              , secondaryFontSize
-              , TextAnchor.MiddleLeft
-              , secondaryTextColor
-              , InFeedTextHeightMultiplier);
-            bodyLine.verticalOverflow = VerticalWrapMode.Truncate;
-            CreateText(
-                contentObject.transform
-              , AdvertiserText
-              , secondaryFontSize
-              , TextAnchor.MiddleLeft
-              , secondaryTextColor
-              , InFeedTextHeightMultiplier);
-            if (tier is not InFeedTier.Compact) {
-                CreateText(
-                    contentObject.transform
-                  , StarRatingText
-                  , secondaryFontSize
-                  , TextAnchor.MiddleLeft
-                  , attributionColor
-                  , InFeedTextHeightMultiplier);
-            }
-
-            var actionRowObject = new GameObject(
-                IdentityRowObjectName
-              , typeof(RectTransform)
-              , typeof(HorizontalLayoutGroup));
-            actionRowObject.transform.SetParent(
-                contentObject.transform
-              , false);
-            var actionRowLayout =
-                    actionRowObject.GetComponent<HorizontalLayoutGroup>();
-            actionRowLayout.spacing = gap;
-            actionRowLayout.childAlignment = TextAnchor.MiddleLeft;
-            actionRowLayout.childControlWidth = true;
-            actionRowLayout.childControlHeight = true;
-            actionRowLayout.childForceExpandWidth = false;
-            actionRowLayout.childForceExpandHeight = false;
-            CreateIcon(
-                actionRowObject.transform
-              , Mathf.Min(iconSize, callToActionHeight));
-            callToActionLayoutElement = CreateCallToAction(
-                actionRowObject.transform
-              , config.AdUnitId
-              , callToActionHeight
-              , callToActionFontSize
-              , out callToActionText);
-            callToActionLayoutElement.minHeight = callToActionHeight;
-            callToActionLayoutElement.preferredHeight = callToActionHeight;
-            callToActionLayoutElement.flexibleWidth = 1f;
-            return content;
-        }
-
-        private static InFeedTier ResolveInFeedTier(float shortSide) {
-            if (shortSide >= InFeedRoomyShortSideDp) {
-                return InFeedTier.Roomy;
-            }
-            if (shortSide >= InFeedRegularShortSideDp) {
-                return InFeedTier.Regular;
-            }
-            return InFeedTier.Compact;
-        }
-
-        private static int ResolveInFeedGap(InFeedTier tier) {
-            return tier switch {
-                InFeedTier.Roomy => InFeedRoomyGapDp
-              , InFeedTier.Regular => InFeedRegularGapDp
-              , _ => InFeedCompactGapDp
-            };
-        }
-
-        private static int ResolveInFeedIconSize(InFeedTier tier) {
-            return tier switch {
-                InFeedTier.Roomy => InFeedRoomyIconDp
-              , InFeedTier.Regular => InFeedRegularIconDp
-              , _ => InFeedCompactIconDp
-            };
-        }
-
         // The image policy floor the device applies to a registered
         // MediaView; only a video creative demands the 120dp minimum.
         private const int InFeedMediaFloorDp = 48;
-
-        // ------------------------------------------------------------------
-        // Badges and controls
-        // ------------------------------------------------------------------
-
-        private RectTransform CreateBadges(RectTransform panel) {
-            var attributionObject = new GameObject(
-                AdAttributionText
-              , typeof(RectTransform)
-              , typeof(Image));
-            attributionObject.transform.SetParent(panel, false);
-            attributionRect =
-                    attributionObject.GetComponent<RectTransform>();
-            SetTopLeftRect(
-                attributionRect
-              , Vector2.zero
-              , new(
-                    AttributionWidthDp
-                  , AttributionHeightDp));
-            attributionObject.GetComponent<Image>().color =
-                    attributionColor;
-            attributionText = CreateOverlayText(
-                attributionObject.transform
-              , AdAttributionText
-              , AttributionFontSize
-              , TextAnchor.MiddleCenter
-              , Color.black);
-            Stretch(attributionText.rectTransform);
-            attributionText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            ScaleToBox(
-                attributionText
-              , attributionText.rectTransform
-              , AttributionTextBoxRatio
-              , AttributionTextMinSize
-              , AttributionTextMaxSize);
-
-            var adChoicesObject = new GameObject(
-                AdChoicesText
-              , typeof(RectTransform)
-              , typeof(CanvasRenderer)
-              , typeof(EditorAdChoicesGraphic)
-              , typeof(Button));
-            adChoicesObject.transform.SetParent(panel, false);
-            var adChoicesRect =
-                    adChoicesObject.GetComponent<RectTransform>();
-            PlaceAdChoices(adChoicesRect, safeTopInset: 0f);
-            var graphic =
-                    adChoicesObject
-                            .GetComponent<EditorAdChoicesGraphic>();
-            graphic.raycastTarget = true;
-            var button = adChoicesObject.GetComponent<Button>();
-            button.targetGraphic = graphic;
-            button.onClick.AddListener(
-                () => TryOpenUrl(
-                    AdChoicesUrl
-                  , AdChoicesClickLogText));
-            return adChoicesRect;
-        }
-
-        private void CreateControls(
-            RectTransform panel
-          , EditorAdConfig config) {
-            if (config.Mode is EditorAdMode.InFeed) return;
-
-            // Random is resolved once per presentation, the way the device
-            // does it; the relative timer modes then read that answer.
-            var closeOnLeft = config.Close.CloseSide switch {
-                CloseSide.Left  => true
-              , CloseSide.Right => false
-              , _                  => UnityEngine.Random.value < 0.5f
-            };
-            closeControlOnLeft = closeOnLeft;
-            closeButton = CreateControlButton(
-                panel
-              , CloseObjectName
-              , CloseText
-              , CloseFontSize
-              , closeOnLeft);
-            DrawCloseGlyph(closeButton);
-            // Closes at once, where a device waits for the redirect to take
-            // the screen before closing. There is nothing to wait for here:
-            // opening a URL hands it to the desktop browser and the Editor
-            // never loses focus, so the wait would only ever end on its
-            // timeout.
-            closeButton.onClick.AddListener(() => {
-                if (config.Close.RedirectOnClose) {
-                    TryOpenUrl(TestAdClickUrl, ClickLogText);
-                }
-                Dismiss();
-            });
-
-            countdownControlOnLeft = config.Close.TimerSide switch {
-                TimerSide.Left            => true
-              , TimerSide.Right           => false
-              , TimerSide.SameAsClose     => closeOnLeft
-              , TimerSide.OppositeOfClose => !closeOnLeft
-              , _                         => UnityEngine.Random.value < 0.5f
-            };
-            countdownControl = CreateControlText(
-                panel
-              , CountdownObjectName
-              , config.Close.Cooldown.ToString()
-              , CountdownFontSize
-              , countdownControlOnLeft
-              , out countdownText);
-            countdownRemaining = config.Close.Cooldown;
-
-            var countdownFinished = config.Close.Cooldown <= 0;
-            closeButton.gameObject.SetActive(countdownFinished);
-            countdownControl.SetActive(!countdownFinished);
-        }
 
         // The close mark's geometry, the device's own two numbers: it spans
         // this share of the box's shorter side, in strokes this thick.
@@ -1335,141 +1478,6 @@ namespace RiseOn.NativeAdMob.Editor {
         // instead of being glued on from sprites. One Image, one sprite,
         // the same silhouette Android's Canvas and iOS's CAShapeLayer paint.
         private static Sprite closeGlyphSprite;
-
-        private static Sprite CloseGlyphSprite() {
-            if (closeGlyphSprite != null) return closeGlyphSprite;
-
-            // Four texels per unit keeps the edge crisp at any preview scale.
-            const int texelsPerUnit = 4;
-            var size   = Mathf.RoundToInt(ControlSizeDp * texelsPerUnit);
-            var centre = new Vector2(size * .5f, size * .5f);
-            var half   = size * CloseGlyphSpanRatio * .5f;
-            var radius = CloseGlyphStrokeDp * texelsPerUnit * .5f;
-            var a1 = centre + new Vector2(-half, -half);
-            var b1 = centre + new Vector2( half,  half);
-            var a2 = centre + new Vector2(-half,  half);
-            var b2 = centre + new Vector2( half, -half);
-
-            var pixels = new Color32[size * size];
-            for (var y = 0; y < size; ++y) {
-                for (var x = 0; x < size; ++x) {
-                    var p = new Vector2(x + .5f, y + .5f);
-                    var d = Mathf.Min(
-                        DistanceToSegment(p, a1, b1)
-                      , DistanceToSegment(p, a2, b2));
-                    // One texel of falloff past the stroke's edge.
-                    var alpha = Mathf.Clamp01(radius + .5f - d);
-                    pixels[y * size + x] = new Color32(
-                        255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
-                }
-            }
-
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
-                wrapMode   = TextureWrapMode.Clamp
-              , filterMode = FilterMode.Bilinear
-              , hideFlags  = HideFlags.HideAndDontSave
-            };
-            texture.SetPixels32(pixels);
-            texture.Apply();
-
-            closeGlyphSprite = Sprite.Create(
-                texture
-              , new Rect(0f, 0f, size, size)
-              , new Vector2(.5f, .5f)
-              , texelsPerUnit);
-            closeGlyphSprite.hideFlags = HideFlags.HideAndDontSave;
-            return closeGlyphSprite;
-        }
-
-        private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b) {
-            var ab = b - a;
-            var t  = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
-            return Vector2.Distance(p, a + ab * t);
-        }
-
-        // The close mark drawn, not typed - U+2715 has no single font behind
-        // it across OEMs, so the device strokes it and the preview rasterizes
-        // the same strokes.
-        private static void DrawCloseGlyph(Button closeButton) {
-            var label = closeButton.GetComponentInChildren<Text>();
-            if (label != null) label.text = string.Empty;
-
-            var glyph = new GameObject(
-                "CloseGlyph"
-              , typeof(RectTransform)
-              , typeof(Image));
-            glyph.transform.SetParent(closeButton.transform, false);
-            Stretch(glyph.GetComponent<RectTransform>());
-
-            var image = glyph.GetComponent<Image>();
-            image.sprite         = CloseGlyphSprite();
-            image.color          = Color.white;
-            image.preserveAspect = true;
-            image.raycastTarget  = false;
-        }
-
-        private static Button CreateControlButton(
-            RectTransform panel
-          , string objectName
-          , string text
-          , int fontSize
-          , bool onLeft) {
-            var buttonObject = new GameObject(
-                objectName
-              , typeof(RectTransform)
-              , typeof(Image)
-              , typeof(Button));
-            buttonObject.transform.SetParent(panel, false);
-
-            var rect = buttonObject.GetComponent<RectTransform>();
-            SetControlRect(rect, onLeft);
-
-            var image = buttonObject.GetComponent<Image>();
-            image.color = controlColor;
-
-            var button = buttonObject.GetComponent<Button>();
-            button.targetGraphic = image;
-
-            var label = CreateOverlayText(
-                buttonObject.transform
-              , text
-              , fontSize
-              , TextAnchor.MiddleCenter
-              , Color.white);
-            Stretch(label.rectTransform);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            return button;
-        }
-
-        private static GameObject CreateControlText(
-            RectTransform panel
-          , string objectName
-          , string text
-          , int fontSize
-          , bool onLeft
-          , out Text label) {
-            var controlObject = new GameObject(
-                objectName
-              , typeof(RectTransform)
-              , typeof(Image));
-            controlObject.transform.SetParent(panel, false);
-            var controlRect =
-                    controlObject.GetComponent<RectTransform>();
-            SetControlRect(controlRect, onLeft);
-            controlObject.GetComponent<Image>().color = controlColor;
-
-            label = CreateOverlayText(
-                controlObject.transform
-              , text
-              , fontSize
-              , TextAnchor.MiddleCenter
-              , Color.white);
-            Stretch(label.rectTransform);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            return controlObject;
-        }
 
         private static void SetControlRect(
             RectTransform rect
@@ -1572,29 +1580,29 @@ namespace RiseOn.NativeAdMob.Editor {
                 target, color, new(1f, 0f), new(1f, 1f)
               , new(1f, 0.5f)
               , new(InnerStrokeWidthDp, -2f * InnerStrokeWidthDp));
-        }
 
-        private static void CreateStrokeEdge(
-            RectTransform parent
-          , Color color
-          , Vector2 anchorMin
-          , Vector2 anchorMax
-          , Vector2 pivot
-          , Vector2 size) {
-            var edgeObject = new GameObject(
-                "Stroke"
-              , typeof(RectTransform)
-              , typeof(Image));
-            edgeObject.transform.SetParent(parent, false);
-            var rect = edgeObject.GetComponent<RectTransform>();
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.pivot = pivot;
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = size;
-            var image = edgeObject.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
+            static void CreateStrokeEdge(
+                RectTransform parent
+              , Color color
+              , Vector2 anchorMin
+              , Vector2 anchorMax
+              , Vector2 pivot
+              , Vector2 size) {
+                var edgeObject = new GameObject(
+                    "Stroke"
+                  , typeof(RectTransform)
+                  , typeof(Image));
+                edgeObject.transform.SetParent(parent, false);
+                var rect = edgeObject.GetComponent<RectTransform>();
+                rect.anchorMin = anchorMin;
+                rect.anchorMax = anchorMax;
+                rect.pivot = pivot;
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = size;
+                var image = edgeObject.GetComponent<Image>();
+                image.color = color;
+                image.raycastTarget = false;
+            }
         }
 
         private static void Stretch(RectTransform rect) {
@@ -1669,11 +1677,11 @@ namespace RiseOn.NativeAdMob.Editor {
             canvasScaler.scaleFactor = uiScale;
             ApplyPanelRect(panel, config, uiScale, 0f);
             Canvas.ForceUpdateCanvases();
-            var safeTopInset = ResolveSafeTopInset(uiScale);
-            ApplySafeTopInset(safeTopInset);
+            var safeTopInset = ResolveSafeTopInset(this, uiScale);
+            ApplySafeTopInset(this, safeTopInset);
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             if (config.Mode is not EditorAdMode.InFeed) {
-                if (MatchIconSizeToIdentityText()) {
+                if (MatchIconSizeToIdentityText(this)) {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(content);
                 }
                 var minimumPanelHeight =
@@ -1686,7 +1694,8 @@ namespace RiseOn.NativeAdMob.Editor {
                 Canvas.ForceUpdateCanvases();
             }
             ApplyBadgeRects(
-                safeTopInset
+                this
+              , safeTopInset
               , uiScale);
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
 
@@ -1694,144 +1703,145 @@ namespace RiseOn.NativeAdMob.Editor {
             lastScreenHeight = Screen.height;
             lastSafeArea = Screen.safeArea;
             lastUiScale = uiScale;
-        }
 
-        private bool MatchIconSizeToIdentityText() {
-            if (config.Mode is EditorAdMode.InFeed
-                    || identityRowRect == null
-                    || identityTextRect == null
-                    || iconLayoutElement == null) {
-                return false;
+            static bool MatchIconSizeToIdentityText(EditorAd context) {
+                if (context.config.Mode is EditorAdMode.InFeed
+                        || context.identityRowRect == null
+                        || context.identityTextRect == null
+                        || context.iconLayoutElement == null) {
+                    return false;
+                }
+
+                var textHeight = Mathf.Max(
+                    context.identityTextRect.rect.height
+                  , LayoutUtility.GetPreferredHeight(context.identityTextRect));
+                var maximumIconSize = Mathf.Max(
+                    IconSizeDp
+                  , context.identityRowRect.rect.width
+                        * MaxIconRowWidthRatio);
+                var resolvedIconSize = Mathf.Clamp(
+                    textHeight
+                  , IconSizeDp
+                  , maximumIconSize);
+                if (Mathf.Approximately(
+                            context.iconLayoutElement.preferredWidth
+                          , resolvedIconSize)
+                        && Mathf.Approximately(
+                            context.iconLayoutElement.preferredHeight
+                          , resolvedIconSize)) {
+                    return false;
+                }
+
+                context.iconLayoutElement.minWidth = resolvedIconSize;
+                context.iconLayoutElement.minHeight = resolvedIconSize;
+                context.iconLayoutElement.preferredWidth = resolvedIconSize;
+                context.iconLayoutElement.preferredHeight = resolvedIconSize;
+                return true;
             }
 
-            var textHeight = Mathf.Max(
-                identityTextRect.rect.height
-              , LayoutUtility.GetPreferredHeight(identityTextRect));
-            var maximumIconSize = Mathf.Max(
-                IconSizeDp
-              , identityRowRect.rect.width
-                    * MaxIconRowWidthRatio);
-            var resolvedIconSize = Mathf.Clamp(
-                textHeight
-              , IconSizeDp
-              , maximumIconSize);
-            if (Mathf.Approximately(
-                        iconLayoutElement.preferredWidth
-                      , resolvedIconSize)
-                    && Mathf.Approximately(
-                        iconLayoutElement.preferredHeight
-                      , resolvedIconSize)) {
-                return false;
+            static float ResolveSafeTopInset(EditorAd context, float uiScale) {
+                if (context.config.Mode is not EditorAdMode.FullScreen) {
+                    return 0f;
+                }
+
+                return Mathf.Max(
+                    0f
+                  , (Screen.height - Screen.safeArea.yMax) / uiScale);
             }
 
-            iconLayoutElement.minWidth = resolvedIconSize;
-            iconLayoutElement.minHeight = resolvedIconSize;
-            iconLayoutElement.preferredWidth = resolvedIconSize;
-            iconLayoutElement.preferredHeight = resolvedIconSize;
-            return true;
-        }
+            static void ApplySafeTopInset(EditorAd context, float safeTopInset) {
+                if (context.config.Mode is EditorAdMode.InFeed) return;
 
-        private float ResolveSafeTopInset(float uiScale) {
-            if (config.Mode is not EditorAdMode.FullScreen) {
-                return 0f;
-            }
-
-            return Mathf.Max(
-                0f
-              , (Screen.height - Screen.safeArea.yMax) / uiScale);
-        }
-
-        private void ApplySafeTopInset(float safeTopInset) {
-            if (config.Mode is EditorAdMode.InFeed) return;
-
-            // Full screen: the content stays below the control band - the
-            // device's avoidance keeps close and timer off the media.
-            // Collapsible: the content stays below the control strip.
-            if (config.Mode is EditorAdMode.FullScreen) {
-                content.offsetMax = new(
-                    -ContentHorizontalPaddingDp
-                  , -(ControlSizeDp + safeTopInset));
-            } else {
-                content.offsetMax = new(
-                    -ContentHorizontalPaddingDp
-                  , -ControlSizeDp);
-            }
-            if (attributionRect != null) {
-                SetTopLeftRect(
-                    attributionRect
-                  , new(0f, -safeTopInset)
-                  , new(
-                        AttributionWidthDp
-                      , AttributionHeightDp));
-            }
-            if (closeButton != null) {
-                SetControlRect(
-                    closeButton.GetComponent<RectTransform>()
-                  , closeControlOnLeft
-                  , safeTopInset);
-            }
-            if (countdownControl != null) {
-                SetControlRect(
-                    countdownControl.GetComponent<RectTransform>()
-                  , countdownControlOnLeft
-                  , safeTopInset);
-            }
-        }
-
-        private void ApplyBadgeRects(
-            float safeTopInset
-          , float uiScale) {
-            if (config.Mode is EditorAdMode.InFeed) {
-                var minimumBadgeSize = MinBadgeSizePx / uiScale;
-                var badgeSize = ResolveInFeedBadgeSize(uiScale);
-                var availableAttributionWidth = Mathf.Max(
-                    minimumBadgeSize
-                  , panel.rect.width
-                            - badgeSize);
-                var attributionWidth = Mathf.Clamp(
-                    badgeSize * InFeedAttributionAspectRatio
-                  , minimumBadgeSize
-                  , Mathf.Min(
-                        AttributionWidthDp
-                      , availableAttributionWidth));
-                // The badges sit on the panel, outside the content area, so
-                // they carry the corner clearance themselves - on the scrim
-                // template too: only the picture runs under the curve.
-                if (attributionRect != null) {
+                // Full screen: the content stays below the control band - the
+                // device's avoidance keeps close and timer off the media.
+                // Collapsible: the content stays below the control strip.
+                if (context.config.Mode is EditorAdMode.FullScreen) {
+                    context.content.offsetMax = new(
+                        -ContentHorizontalPaddingDp
+                      , -(ControlSizeDp + safeTopInset));
+                } else {
+                    context.content.offsetMax = new(
+                        -ContentHorizontalPaddingDp
+                      , -ControlSizeDp);
+                }
+                if (context.attributionRect != null) {
                     SetTopLeftRect(
-                        attributionRect
-                      , new(inFeedCornerInset, -inFeedCornerInset)
-                      , new(attributionWidth, badgeSize));
+                        context.attributionRect
+                      , new(0f, -safeTopInset)
+                      , new(
+                            AttributionWidthDp
+                          , AttributionHeightDp));
                 }
-                if (adChoicesRect != null) {
-                    SetTopRightRect(
-                        adChoicesRect
-                      , new(-inFeedCornerInset, -inFeedCornerInset)
-                      , new(badgeSize, badgeSize));
+                if (context.closeButton != null) {
+                    SetControlRect(
+                        context.closeButton.GetComponent<RectTransform>()
+                      , context.closeControlOnLeft
+                      , safeTopInset);
                 }
-                return;
+                if (context.countdownControl != null) {
+                    SetControlRect(
+                        context.countdownControl.GetComponent<RectTransform>()
+                      , context.countdownControlOnLeft
+                      , safeTopInset);
+                }
             }
 
-            if (attributionRect != null) {
-                SetTopLeftRect(
-                    attributionRect
-                  , new(0f, -safeTopInset)
-                  , new(
-                        AttributionWidthDp
-                      , AttributionHeightDp));
-            }
-            PlaceAdChoices(adChoicesRect, safeTopInset);
-        }
+            static void ApplyBadgeRects(
+                EditorAd context
+              , float safeTopInset
+              , float uiScale) {
+                if (context.config.Mode is EditorAdMode.InFeed) {
+                    var minimumBadgeSize = MinBadgeSizePx / uiScale;
+                    var badgeSize = ResolveInFeedBadgeSize(context, uiScale);
+                    var availableAttributionWidth = Mathf.Max(
+                        minimumBadgeSize
+                      , context.panel.rect.width
+                                - badgeSize);
+                    var attributionWidth = Mathf.Clamp(
+                        badgeSize * InFeedAttributionAspectRatio
+                      , minimumBadgeSize
+                      , Mathf.Min(
+                            AttributionWidthDp
+                          , availableAttributionWidth));
+                    // The badges sit on the panel, outside the content area, so
+                    // they carry the corner clearance themselves - on the scrim
+                    // template too: only the picture runs under the curve.
+                    if (context.attributionRect != null) {
+                        SetTopLeftRect(
+                            context.attributionRect
+                          , new(context.inFeedCornerInset, -context.inFeedCornerInset)
+                          , new(attributionWidth, badgeSize));
+                    }
+                    if (context.adChoicesRect != null) {
+                        SetTopRightRect(
+                            context.adChoicesRect
+                          , new(-context.inFeedCornerInset, -context.inFeedCornerInset)
+                          , new(badgeSize, badgeSize));
+                    }
+                    return;
+                }
 
-        private float ResolveInFeedBadgeSize(float uiScale) {
-            var minimumBadgeSize = MinBadgeSizePx / uiScale;
-            var shortSide = Mathf.Min(
-                panel.rect.width
-              , panel.rect.height);
-            return Mathf.Clamp(
-                shortSide * InFeedBadgeShortSideRatio
-              , minimumBadgeSize
-              , AdChoicesSizeDp);
+                if (context.attributionRect != null) {
+                    SetTopLeftRect(
+                        context.attributionRect
+                      , new(0f, -safeTopInset)
+                      , new(
+                            AttributionWidthDp
+                          , AttributionHeightDp));
+                }
+                PlaceAdChoices(context.adChoicesRect, safeTopInset);
+
+                static float ResolveInFeedBadgeSize(EditorAd context, float uiScale) {
+                    var minimumBadgeSize = MinBadgeSizePx / uiScale;
+                    var shortSide = Mathf.Min(
+                        context.panel.rect.width
+                      , context.panel.rect.height);
+                    return Mathf.Clamp(
+                        shortSide * InFeedBadgeShortSideRatio
+                      , minimumBadgeSize
+                      , AdChoicesSizeDp);
+                }
+            }
         }
 
         private static float ResolveUIScale() {

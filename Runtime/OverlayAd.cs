@@ -208,7 +208,7 @@ namespace RiseOn.NativeAdMob {
           , string errorMessage
           , bool adConsumed
           , int cachedCount) {
-            if (!TryTakeShow(showId, cachedCount)) return;
+            if (!TryTakeShow(this, showId, cachedCount)) return;
 
             // Listeners must fully return before the consumed ad starts its
             // automatic replacement load.
@@ -218,29 +218,20 @@ namespace RiseOn.NativeAdMob {
                 RaiseDisplayFailed(ShowRejectedCode, errorMessage);
             }
             if (adConsumed) Load();
-        }
 
-        // Both halves of readiness settle here, together, under one lock.
-        //
-        // They are owned by different sides: whether a show is running is
-        // this side's business, and what the cache holds is native's. The
-        // count therefore travels WITH the completion - a listener asking
-        // IsReady the moment it is told the ad is gone gets the cache as it
-        // is now, not as the last separate state notification left it. Those
-        // notifications still arrive and still agree; they are no longer the
-        // only way the truth gets here, which is what used to make a chained
-        // show read its answer from before the previous ad had ended.
-        private bool TryTakeShow(int generation, int cachedCount) {
-            lock (nativeAdStateLock) {
-                if (!showPendingOrActive || generation != showGeneration) {
-                    return false;
+            // Settle show ownership and cache readiness under the same lock.
+            static bool TryTakeShow(OverlayAd context, int generation, int cachedCount) {
+                lock (context.nativeAdStateLock) {
+                    if (!context.showPendingOrActive || generation != context.showGeneration) {
+                        return false;
+                    }
+
+                    context.showPendingOrActive = false;
+                    context.cachedAdReady       = cachedCount > 0;
                 }
 
-                showPendingOrActive = false;
-                cachedAdReady       = cachedCount > 0;
+                return true;
             }
-
-            return true;
         }
 
         private void RaiseDisplayFailed(int errorCode, string errorMessage) {

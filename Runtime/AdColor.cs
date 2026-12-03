@@ -13,6 +13,10 @@ namespace RiseOn.NativeAdMob {
                  | Channel(color.r) << 16
                  | Channel(color.g) << 8
                  | Channel(color.b);
+
+            static int Channel(float value) {
+                return Mathf.Clamp(Mathf.RoundToInt(value * ChannelMax), 0, ChannelMax);
+            }
         }
 
         internal static Color Unpack(int packed) {
@@ -21,10 +25,6 @@ namespace RiseOn.NativeAdMob {
               , (packed >> 8  & 0xFF) / (float)ChannelMax
               , (packed       & 0xFF) / (float)ChannelMax
               , (packed >> 24 & 0xFF) / (float)ChannelMax);
-        }
-
-        private static int Channel(float value) {
-            return Mathf.Clamp(Mathf.RoundToInt(value * ChannelMax), 0, ChannelMax);
         }
     }
 }

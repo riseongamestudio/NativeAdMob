@@ -173,8 +173,24 @@ namespace RiseOn.NativeAdMob {
             => DispatchFromNative(
                 () => RaiseAdPaid(source, adUnitId, value, currencyCode));
 
-        void IInFeedAdCallbacks.OnSlotDisplayed(int slotIndex, int generation)
-            => DispatchFromNative(() => HandleSlotDisplayed(slotIndex, generation));
+        void IInFeedAdCallbacks.OnSlotDisplayed(int slotIndex, int generation) {
+            DispatchFromNative(() => HandleSlotDisplayed(this, slotIndex, generation));
+
+            static void HandleSlotDisplayed(InFeedAd context, int slotIndex, int generation) {
+                Action onDisplayed;
+                lock (context.nativeAdStateLock) {
+                    if (context.releasedManaged
+                     || slotIndex < 0
+                     || slotIndex >= context.pendingOnDisplayed.Length
+                     || generation != context.slotGenerations[slotIndex])
+                        return;
+
+                    onDisplayed = context.pendingOnDisplayed[slotIndex];
+                    context.pendingOnDisplayed[slotIndex] = null;
+                }
+                InvokeSafely(onDisplayed);
+            }
+        }
 
         void IInFeedAdCallbacks.OnSlotShowNotReady(int slotIndex)
             => DispatchFromNative(
@@ -201,21 +217,6 @@ namespace RiseOn.NativeAdMob {
                 $"{nameof(InFeedAd)}.{operation} called before "
                 + $"{nameof(Initialize)}; the feed has no size yet.");
             return true;
-        }
-
-        private void HandleSlotDisplayed(int slotIndex, int generation) {
-            Action onDisplayed;
-            lock (nativeAdStateLock) {
-                if (releasedManaged
-                 || slotIndex < 0
-                 || slotIndex >= pendingOnDisplayed.Length
-                 || generation != slotGenerations[slotIndex])
-                    return;
-
-                onDisplayed = pendingOnDisplayed[slotIndex];
-                pendingOnDisplayed[slotIndex] = null;
-            }
-            InvokeSafely(onDisplayed);
         }
 
         /// <summary>
