@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-03
+
 ### Sửa
 
 - Developer build Android có thể bật minify; plugin đóng gói consumer keep rules cho constructor, method JNI, cover và callback interface được Unity gọi theo tên.
