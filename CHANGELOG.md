@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì đặt `LogMissingPlatform` ở cuối getter `Platform` dưới dạng static local; getter giữ nguyên hai thông báo lỗi và chỉ ghi lỗi một lần khi platform chưa được cài hoặc thiếu interface cover.
+
 ## [2.0.1] - 2026-12-03
 
 ### Sửa

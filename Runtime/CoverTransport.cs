@@ -21,27 +21,27 @@ namespace RiseOn.NativeAdMob {
 
                 LogMissingPlatform(installed);
                 return null;
+
+                // Errors, not warnings, for the reason above. Nothing installed means
+                // no bootstrap ran and no ad works either; installed without the
+                // interface means a platform assembly shipped missing a whole
+                // feature. Both are bugs to fix, not conditions to live with. Said
+                // once, then quiet.
+                static void LogMissingPlatform(IAdPlatform installed) {
+                    if (missingPlatformLogged) return;
+
+                    missingPlatformLogged = true;
+                    Debug.LogError(
+                        installed is null
+                            ? "No ad platform is installed on "
+                              + $"{Application.platform}; covers and ads alike do "
+                              + "nothing. The platform assembly's bootstrap did not "
+                              + "run."
+                            : $"{installed.GetType().Name} does not implement "
+                              + $"{nameof(ICoverPlatform)}; covers do nothing "
+                              + $"on {Application.platform}.");
+                }
             }
-        }
-
-        // Errors, not warnings, for the reason above. Nothing installed means
-        // no bootstrap ran and no ad works either; installed without the
-        // interface means a platform assembly shipped missing a whole
-        // feature. Both are bugs to fix, not conditions to live with. Said
-        // once, then quiet.
-        private static void LogMissingPlatform(IAdPlatform installed) {
-            if (missingPlatformLogged) return;
-
-            missingPlatformLogged = true;
-            Debug.LogError(
-                installed is null
-                    ? "No ad platform is installed on "
-                      + $"{Application.platform}; covers and ads alike do "
-                      + "nothing. The platform assembly's bootstrap did not "
-                      + "run."
-                    : $"{installed.GetType().Name} does not implement "
-                      + $"{nameof(ICoverPlatform)}; covers do nothing "
-                      + $"on {Application.platform}.");
         }
     }
 }
