@@ -35,6 +35,8 @@ namespace RiseOn.NativeAdMob {
           , Color backgroundColor
           , in CloseSettings controls)
             : base(adUnitId, format) {
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             var platform = AdPlatformRegistry.Installed;
             if (platform == null) {
                 throw new InvalidOperationException(
@@ -73,6 +75,8 @@ namespace RiseOn.NativeAdMob {
         }
 
         public void Show() {
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             int    generation = InvalidGeneration;
             string rejectedError = null;
             lock (nativeAdStateLock) {

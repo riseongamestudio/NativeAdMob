@@ -93,6 +93,8 @@ namespace RiseOn.NativeAdMob {
         }
 
         private void ConfigureEverySlot(Vector2Int sizePx, int cornerPx) {
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             roundCornerPx = cornerPx;
             for (var i = 0; i < items.Length; ++i) {
                 pendingOnDisplayed[i] = null;
@@ -115,6 +117,8 @@ namespace RiseOn.NativeAdMob {
             slotGenerations = new int[items.Length];
             roundCornerPx = Mathf.Max(0, settings.RoundCornerPx);
 
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             var platform = AdPlatformRegistry.Installed;
             if (platform == null) {
                 throw new InvalidOperationException(
@@ -124,6 +128,8 @@ namespace RiseOn.NativeAdMob {
         }
 
         private void ShowSlot(int slotIndex, Action onDisplayed) {
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             lock (nativeAdStateLock) {
                 if (releasedManaged) return;
                 if (WarnIfNotInitialized(nameof(Item.Show))) return;
@@ -145,6 +151,8 @@ namespace RiseOn.NativeAdMob {
         }
 
         private void SetSlotPosition(int slotIndex, Vector2Int positionPx) {
+            if (AdPlatformRegistry.IsUnsupported) return;
+
             lock (nativeAdStateLock) {
                 if (releasedManaged) return;
                 if (WarnIfNotInitialized(nameof(Item.SetPosition))) return;

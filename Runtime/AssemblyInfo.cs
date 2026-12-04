@@ -1,4 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
+using UnityEngine.Scripting;
+
+// Run the startup check even when the game never references an ad API.
+[assembly: AlwaysLinkAssembly]
 
 // The platform assemblies implement the internal client SPI; nobody else
 // gets to see it.

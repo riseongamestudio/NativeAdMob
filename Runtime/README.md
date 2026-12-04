@@ -40,7 +40,7 @@ Maintainer giữ native AdChoices do SDK vẽ, giữ media có kích thước h�
 
 Developer dùng Unity 6000.3 trở lên và Odin Inspector; mọi assembly của pack cần `ODIN_INSPECTOR`, trừ Requirements báo thiếu Odin.
 Pack không gọi API Odin, nhưng các pack RiseOn dùng cùng yêu cầu cài đặt.
-Developer chỉ build player Android hoặc iOS; Editor preview vẫn dùng được khi target khác.
+Developer dùng ad và màn che trên Android/iOS hoặc preview trong Editor. Developer có thể giữ pack khi build desktop/WebGL; pack ghi một lỗi unsupported lúc khởi động mỗi phiên, và các lệnh ad/cover không hoạt động và không ghi thêm lỗi nền tảng.
 Developer chọn Standard Google Mobile Ads SDK cho Android tại Project Settings > RiseOn > Native AdMob.
 
 

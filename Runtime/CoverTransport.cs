@@ -8,14 +8,11 @@ namespace RiseOn.NativeAdMob {
     internal static class CoverTransport {
         private static bool missingPlatformLogged;
 
-        // One registry for the whole pack: every platform assembly - Android,
-        // iOS and the Editor preview - installs a single object that answers
-        // for ads and for covers alike. So this only comes back empty when
-        // something is wrong with the build, never because a target simply
-        // has no covers: a target that does not draw them says so itself and
-        // is still installed.
+        // Supported targets install one transport for both ads and covers.
         internal static ICoverPlatform Platform {
             get {
+                if (AdPlatformRegistry.IsUnsupported) return null;
+
                 var installed = AdPlatformRegistry.Installed;
                 if (installed is ICoverPlatform cover) return cover;
 

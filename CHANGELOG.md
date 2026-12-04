@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+### Sửa
+
+- Developer có thể build desktop/WebGL khi giữ NativeAdMob trong project mà không cần cấu hình SDK Android. Pack ghi một lỗi unsupported khi khởi động mỗi phiên, kể cả khi game chưa gọi API của pack; các lệnh ad và màn che không gọi SDK và không lặp lỗi nền tảng.
+- Developer build Android vẫn nhận lỗi khi thiếu cấu hình Google Mobile Ads, không đọc được lựa chọn SDK hoặc chọn Next-Gen; Android/iOS thiếu bootstrap vẫn báo lỗi thật. API và dữ liệu serialize giữ nguyên; developer không cần sửa caller khi nâng cấp.
+
 ## [2.0.2] - 2026-12-04
 
 ### Sửa

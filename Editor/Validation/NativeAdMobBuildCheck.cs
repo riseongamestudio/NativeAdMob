@@ -14,9 +14,7 @@ namespace RiseOn.NativeAdMob.Validation {
         }
 
         internal static void ValidateTarget(BuildTarget target) {
-            if (target is not BuildTarget.Android and not BuildTarget.iOS) {
-                throw new BuildFailedException("NativeAdMob supports only Android and iOS players.");
-            }
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) return;
             if (target is BuildTarget.Android && UsesNextGen()) {
                 throw new BuildFailedException("NativeAdMob's Android bridge requires the Standard Google Mobile Ads SDK. Open Project Settings > RiseOn > Native AdMob and select Standard.");
             }

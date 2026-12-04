@@ -30,6 +30,12 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 | `com.google.ads.mobile` 11.5.0 | Tự cài theo `package.json` (trên OpenUPM cần scope `com.google`) | Plugin Google Mobile Ads cho Unity. Plugin này mang theo SDK native (Android `play-services-ads`, iOS pod `Google-Mobile-Ads-SDK`) |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | Bản xem trước trong Editor |
 
+Developer có thể giữ pack trong bản build desktop/WebGL. Trên các player này,
+pack ghi một lỗi khi khởi động mỗi phiên; ad và màn che không hoạt động, các lệnh
+gọi tiếp theo không ghi thêm lỗi nền tảng. Developer vẫn dùng preview trong Editor.
+Developer build Android phải chọn Standard Google Mobile Ads SDK trong
+Project Settings > RiseOn > Native AdMob; validator kiểm cấu hình SDK Android.
+
 ## Cài đặt
 
 **Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon`, và registry OpenUPM với scope
