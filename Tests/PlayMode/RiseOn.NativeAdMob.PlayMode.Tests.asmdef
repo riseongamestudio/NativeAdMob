@@ -1,0 +1,17 @@
+{
+    "name": "RiseOn.NativeAdMob.PlayMode.Tests",
+    "references": [
+        "RiseOn.NativeAdMob",
+        "RiseOn.NativeAdMob.Editor",
+        "UnityEngine.UI"
+    ],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_EDITOR"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false,
+    "rootNamespace": "RiseOn.NativeAdMob.PlayMode.Tests"
+}

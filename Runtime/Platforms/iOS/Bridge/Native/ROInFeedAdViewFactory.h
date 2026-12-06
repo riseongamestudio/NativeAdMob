@@ -5,6 +5,7 @@
 // reporting pixels through the screen scale.
 
 #import <UIKit/UIKit.h>
+#import "RONativeAdStarRatingView.h"
 #import <GoogleMobileAds/GoogleMobileAds.h>
 
 #import "ROAdTextLabel.h"
@@ -18,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) ROAdTextLabel *headline;
 @property (nonatomic, strong, nullable) ROAdTextLabel *body;
 @property (nonatomic, strong, nullable) ROAdTextLabel *advertiser;
-@property (nonatomic, strong, nullable) ROAdTextLabel *rating;
+@property (nonatomic, strong, nullable) RONativeAdStarRatingView *rating;
 @property (nonatomic, strong, nullable) UIImageView *icon;
 @property (nonatomic, strong, nullable) UIButton *callToAction;
 @property (nonatomic, strong, nullable) UIView *media;

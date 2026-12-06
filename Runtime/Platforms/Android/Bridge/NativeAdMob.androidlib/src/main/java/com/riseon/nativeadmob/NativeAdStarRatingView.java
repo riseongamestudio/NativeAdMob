@@ -26,6 +26,8 @@ final class NativeAdStarRatingView extends View {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         emptyPaint.setColor(Color.parseColor(EMPTY_STAR_COLOR));
+        emptyPaint.setStyle(Paint.Style.STROKE);
+        emptyPaint.setStrokeWidth(density);
         filledPaint.setColor(Color.parseColor(FILLED_STAR_COLOR));
         setMinimumWidth(Math.round(DESIRED_WIDTH_DP * density));
         setMinimumHeight(Math.round(DESIRED_HEIGHT_DP * density));
@@ -59,7 +61,7 @@ final class NativeAdStarRatingView extends View {
                 + gap * (STAR_COUNT - 1);
         float startX = (getWidth() - totalWidth) / 2f;
         float centerY = getHeight() / 2f;
-        float outerRadius = starSize / 2f;
+        float outerRadius = Math.max(0f, (starSize - density) / 2f);
         float innerRadius = outerRadius * INNER_RADIUS_RATIO;
 
         for (int index = 0; index < STAR_COUNT; ++index) {

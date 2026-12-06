@@ -6,6 +6,15 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+### Đề xuất 2.1.0
+
+- Developer đóng preview và dùng CTA/AdChoices qua UIDocument khi scene chưa có EventSystem; pack giữ nguyên sprite close và không tạo input module.
+- Developer để Canvas game trong dải 0–9999; stack preview/cover mặc định 30000–30004. Developer bấm Create preview settings tại Project Settings > RiseOn > Native AdMob để tạo `Assets/RiseOn/NativeAdMob/Resources/NativeAdMobPreviewSettings.asset`, rồi chỉnh Preview Order; thay đổi áp dụng cho preview mới.
+- Developer tự chuyển settings preview cũ ngoài Resources vào vị trí trên nếu đã tạo thủ công; pack không tự di chuyển asset. Developer không cần đổi API quảng cáo.
+- Developer xem rating preview bằng sprite đầy/nửa/viền có antialias; các nút close giữ cách vẽ hiện tại.
+- Developer dùng in-feed Android/iOS với sao vector thay ký tự font; các renderer native giữ phần tô theo rating và vẽ viền sao trống.
+- Developer mở path `Project/RiseOn/NativeAdMob`; nhãn trang vẫn là Native AdMob. API và dữ liệu serialize giữ nguyên.
+
 ## [2.0.3] - 2026-12-05
 
 ### Sửa

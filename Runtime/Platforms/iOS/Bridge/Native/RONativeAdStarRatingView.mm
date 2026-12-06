@@ -64,7 +64,7 @@ static UIColor *HBColorFromARGBString(NSString *value) {
             + kROStarGap * (kROStarCount - 1);
     CGFloat startX = (width - totalWidth) / 2;
     CGFloat centerY = height / 2;
-    CGFloat outerRadius = starSize / 2;
+    CGFloat outerRadius = MAX(0, (starSize - 1) / 2);
     CGFloat innerRadius = outerRadius * kROInnerRadiusRatio;
 
     UIColor *emptyColor = HBColorFromARGBString(kROEmptyStarColor);
@@ -77,8 +77,9 @@ static UIColor *HBColorFromARGBString(NSString *value) {
                                centerY:centerY
                            outerRadius:outerRadius
                            innerRadius:innerRadius];
-        [emptyColor setFill];
-        [path fill];
+        [emptyColor setStroke];
+        path.lineWidth = 1;
+        [path stroke];
 
         CGFloat filledFraction = MAX(0, MIN(1, _rating - index));
         if (filledFraction <= 0) continue;

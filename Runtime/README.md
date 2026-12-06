@@ -17,7 +17,7 @@ Developer phải gọi `FullScreenCover.Hide()` trên mọi đường kết thú
 Màn che full dừng Unity; coroutine, Update và callback đã post về Unity không thể gỡ màn che khi loop đang dừng.
 Developer dùng `HalfScreenCover` với tỉ lệ 1 nếu cần màn che toàn màn mà không pause.
 Developer bật màn che half trước khi mở ad half để giữ đúng thứ tự window trên cả hai nền tảng.
-Developer đặt Canvas của game dưới thang sorting order preview; xem README Editor.
+Developer giữ Canvas game trong dải 0–9999; preview/cover dùng dải native 30000–32767, chỉnh tại trang Native AdMob; xem README Editor.
 
 Developer giữ một `InFeedAd` cho mỗi ad unit, gọi `Initialize` trước khi dùng slot và `Dispose` khi bỏ unit.
 Callback `onDisplayed` thuộc đúng lần `Item.Show`; hide, initialize lại và dispose hủy callback đang chờ.

@@ -34,7 +34,7 @@ Developer có thể giữ pack trong bản build desktop/WebGL. Trên các playe
 pack ghi một lỗi khi khởi động mỗi phiên; ad và màn che không hoạt động, các lệnh
 gọi tiếp theo không ghi thêm lỗi nền tảng. Developer vẫn dùng preview trong Editor.
 Developer build Android phải chọn Standard Google Mobile Ads SDK trong
-Project Settings > RiseOn > Native AdMob; validator kiểm cấu hình SDK Android.
+Project Settings > RiseOn > Native AdMob (`Project/RiseOn/NativeAdMob`); validator kiểm cấu hình SDK Android.
 
 ## Cài đặt
 
@@ -85,6 +85,14 @@ OpenUPM như trên), vì Package Manager không tự kéo phụ thuộc qua git.
 
 Developer giữ cấu hình registry cho dependency khi cài từ thư mục local.
 Người nâng cấp đọc thay đổi API trong [CHANGELOG.md](CHANGELOG.md).
+
+Developer dùng preview tương tác qua UIDocument mà không cần EventSystem; phần vẽ
+giữ uGUI và sprite close. Developer chỉnh **Preview Order** tại trang Native AdMob;
+stack preview/cover mặc định 30000–30004, trên Canvas game 0–9999. Developer bấm
+**Create preview settings** khi muốn lưu order trong project; mở trang không tạo file.
+
+Developer xem rating Editor bằng sprite đầy/nửa/viền; developer dùng rating in-feed
+Android/iOS qua vector native có antialias.
 
 ## Tổng quan
 
@@ -173,8 +181,9 @@ feed[0].Hide();                                                          // khi 
 
 ### Trong Editor
 
-Editor vẽ bản xem trước bằng uGUI. Canvas của game phải nằm dưới cả thang sorting
-order của pack (`-5` trở xuống). Chi tiết: [Runtime/Platforms/Editor/README.md](Runtime/Platforms/Editor/README.md).
+Developer tương tác với preview qua UIDocument; phần vẽ dùng uGUI. Canvas game
+ở dải 0–9999, preview/cover mặc định 30000–30004; developer chỉnh Preview Order
+trên trang Native AdMob. Chi tiết: [Runtime/Platforms/Editor/README.md](Runtime/Platforms/Editor/README.md).
 
 ## Thành phần
 

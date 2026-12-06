@@ -517,10 +517,6 @@ static void ROInFeedCentreBlock(ROInFeedAssetViews *views) {
                          label:views.advertiser
                       maxLines:[self ro_advertiserMaxLinesForPlan:plan]];
     }
-    if (views.rating != nil) {
-        views.rating.font = [UIFont systemFontOfSize:
-                [self ro_optionalSizeForPlan:plan]];
-    }
 }
 
 - (ROInFeedNativeAdViewResult *)buildNativeAdViewForPlan:(ROInFeedLayoutPlan *)plan
@@ -1434,11 +1430,8 @@ static NSString *ROClassNames(NSArray<UIView *> *views) {
 
     double starRating = [self resolveStarRating];
     if (plan.showRating && starRating > 0) {
-        views.rating = [self ro_createTextWithValue:
-                        [NSString stringWithFormat:@"★ %.1f", starRating]
-                                               size:[self ro_optionalSizeForPlan:plan]
-                                               bold:NO];
-        views.rating.textColor = ROInFeedArgb(0xFFFFC107);
+        views.rating = [[RONativeAdStarRatingView alloc] init];
+        views.rating.rating = starRating;
         [parent addSubview:views.rating];
     }
 }

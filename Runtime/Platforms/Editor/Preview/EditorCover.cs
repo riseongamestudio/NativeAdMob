@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.UIElements;
+using Image = UnityEngine.UI.Image;
 
 namespace RiseOn.NativeAdMob.Editor {
     // One cover as the preview draws it: a flat color on a canvas of its
@@ -15,6 +17,8 @@ namespace RiseOn.NativeAdMob.Editor {
         private const float FullHeightRatio = 1f;
 
         private Image area;
+        private PanelSettings inputSettings;
+        private UIDocument inputDocument;
         private bool holdsPause;
 
         internal static EditorCover Create(
@@ -25,7 +29,6 @@ namespace RiseOn.NativeAdMob.Editor {
                 objectName
               , typeof(RectTransform)
               , typeof(Canvas)
-              , typeof(GraphicRaycaster)
               , typeof(EditorCover));
             DontDestroyOnLoad(coverObject);
 
@@ -44,7 +47,19 @@ namespace RiseOn.NativeAdMob.Editor {
             cover.area = areaObject.GetComponent<Image>();
             // Even when fully transparent: the device's window still takes
             // the touches that land on it.
-            cover.area.raycastTarget = true;
+            cover.area.raycastTarget = false;
+            cover.inputSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            cover.inputSettings.sortingOrder = sortingOrder + .5f;
+            cover.inputSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(EditorCover).Assembly);
+            cover.inputSettings.themeStyleSheet = UnityEditor.AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(package.assetPath + "/Runtime/Platforms/Editor/Preview/NativeAdMobPreview.tss");
+            if (cover.inputSettings.themeStyleSheet == null) {
+                Destroy(coverObject);
+                throw new System.InvalidOperationException("NativeAdMob preview theme is missing.");
+            }
+            cover.inputDocument = coverObject.AddComponent<UIDocument>();
+            cover.inputDocument.panelSettings = cover.inputSettings;
+            cover.inputDocument.rootVisualElement.pickingMode = PickingMode.Ignore;
 
             if (pausesGame) {
                 EditorPause.Acquire();
@@ -60,6 +75,14 @@ namespace RiseOn.NativeAdMob.Editor {
         // Measured from the bottom edge, as the device measures it.
         internal void Apply(Color color, float heightRatio) {
             area.color = color;
+            var root = inputDocument.rootVisualElement;
+            root.Clear();
+            root.StretchToParentSize();
+            var blocker = new VisualElement { name = "Cover input area" };
+            blocker.style.position = Position.Absolute;
+            blocker.style.left = blocker.style.right = blocker.style.bottom = 0;
+            blocker.style.height = Length.Percent(heightRatio * 100);
+            root.Add(blocker);
 
             var rect = area.rectTransform;
             rect.anchorMin = Vector2.zero;
@@ -79,6 +102,7 @@ namespace RiseOn.NativeAdMob.Editor {
         // game would find the clock already counting a holder that is gone.
         private void OnDestroy() {
             ReleasePause();
+            if (inputSettings != null) Destroy(inputSettings);
         }
 
         private void ReleasePause() {

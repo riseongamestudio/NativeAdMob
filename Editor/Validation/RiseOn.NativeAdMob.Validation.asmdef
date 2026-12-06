@@ -1,7 +1,9 @@
 {
     "name": "RiseOn.NativeAdMob.Validation",
     "rootNamespace": "RiseOn.NativeAdMob.Validation",
-    "references": [],
+    "references": [
+        "RiseOn.NativeAdMob"
+    ],
     "includePlatforms": [
         "Editor"
     ],

@@ -168,7 +168,7 @@ final class InFeedAdViewFactory {
         TextView headline;
         TextView body;
         TextView advertiser;
-        TextView rating;
+        NativeAdStarRatingView rating;
         ImageView icon;
         Button callToAction;
         View media;
@@ -301,9 +301,6 @@ final class InFeedAdViewFactory {
                     plan.marqueeSecondary
                   , views.advertiser
                   , AdvertiserMaxLines(plan));
-        }
-        if (views.rating != null) {
-            views.rating.setTextSize(OptionalSp(plan));
         }
     }
 
@@ -1600,13 +1597,8 @@ final class InFeedAdViewFactory {
 
         double starRating = ResolveStarRating();
         if (plan.showRating && starRating > 0d) {
-            views.rating = CreateText(
-                    String.format(
-                        Locale.US, "\u2605 %.1f", starRating)
-                  , OptionalSp(plan)
-                  , false
-                  , NO_POLICY_TEXT_LIMIT_UNITS);
-            views.rating.setTextColor(Color.parseColor(RATING_TEXT_COLOR));
+            views.rating = new NativeAdStarRatingView(activity);
+            views.rating.SetRating((float) starRating);
             parent.addView(views.rating, WrapContentParams());
         }
     }

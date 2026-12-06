@@ -9,7 +9,7 @@ namespace RiseOn.NativeAdMob.Editor {
     // the scrim-over-media template or the media-top column - so a developer
     // sees in play mode roughly what the device will draw, without any of
     // the device's loading behavior.
-    internal sealed class EditorAd : MonoBehaviour {
+    internal sealed partial class EditorAd : MonoBehaviour {
         private enum InFeedTier {
             Compact
           , Regular
@@ -22,7 +22,6 @@ namespace RiseOn.NativeAdMob.Editor {
         private const string AdChoicesText           = "AdChoices";
         private const string HeadlineText             = "Native Editor Ad";
         private const string AdvertiserText           = "Google Mobile Ads placeholder";
-        private const string StarRatingText          = "★★★★☆  4.0";
         private const string BodyText                 = "This GameObject previews the native ad layout in the Unity Editor.";
         private const string CallToActionText       = "Install";
         private const string ImageMediaText          = "IMAGE MEDIA";
@@ -190,7 +189,7 @@ namespace RiseOn.NativeAdMob.Editor {
         private Text callToActionText;
         private LayoutElement callToActionLayoutElement;
         private Text attributionText;
-        private Button closeButton;
+        private RectTransform closeButton;
         private GameObject countdownControl;
         private Text countdownText;
         private bool closeControlOnLeft;
@@ -214,10 +213,10 @@ namespace RiseOn.NativeAdMob.Editor {
               , typeof(RectTransform)
               , typeof(Canvas)
               , typeof(CanvasScaler)
-              , typeof(GraphicRaycaster)
               , typeof(EditorAd));
             var preview = previewObject.GetComponent<EditorAd>();
-            Initialize(preview, config, onDismissed);
+            try { Initialize(preview, config, onDismissed); }
+            catch { Destroy(previewObject); throw; }
             return preview;
 
             static void Initialize(
@@ -247,6 +246,7 @@ namespace RiseOn.NativeAdMob.Editor {
                 CreateControls(context, context.panel, config);
                 Canvas.ForceUpdateCanvases();
                 context.RefreshResponsiveLayout(true);
+                CreateInput(context);
 
                 // Through the shared holder count, not straight onto timeScale:
                 // the full-screen cover may be holding the game stopped too, and
@@ -254,6 +254,18 @@ namespace RiseOn.NativeAdMob.Editor {
                 if (context.pausesGame) {
                     EditorPause.Acquire();
                     context.holdsPause = true;
+                }
+
+                static void CreateInput(EditorAd context) {
+                    context.inputSettings = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                    context.inputSettings.scaleMode = UnityEngine.UIElements.PanelScaleMode.ConstantPixelSize;
+                    context.inputSettings.sortingOrder = context.GetComponent<Canvas>().sortingOrder + .5f;
+                    var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(EditorAd).Assembly);
+                    context.inputSettings.themeStyleSheet = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(package.assetPath + "/Runtime/Platforms/Editor/Preview/NativeAdMobPreview.tss");
+                    if (context.inputSettings.themeStyleSheet == null) throw new InvalidOperationException("NativeAdMob preview theme is missing.");
+                    context.inputDocument = context.gameObject.AddComponent<UnityEngine.UIElements.UIDocument>();
+                    context.inputDocument.panelSettings = context.inputSettings;
+                    context.RebuildInput();
                 }
 
                 static int ResolveCanvasSortingOrder(
@@ -274,8 +286,7 @@ namespace RiseOn.NativeAdMob.Editor {
                         PanelObjectName
                       , typeof(RectTransform)
                       , typeof(CanvasRenderer)
-                      , typeof(Image)
-                      , typeof(Button));
+                      , typeof(Image));
                     panelObject.transform.SetParent(context.transform, false);
 
                     var panel = panelObject.GetComponent<RectTransform>();
@@ -296,12 +307,9 @@ namespace RiseOn.NativeAdMob.Editor {
                             config.Mode is not EditorAdMode.InFeed;
                     context.panelGraphic.raycastTarget = backgroundIsClickable;
 
-                    var panelButton = panelObject.GetComponent<Button>();
-                    panelButton.targetGraphic = context.panelGraphic;
-                    panelButton.transition = Selectable.Transition.None;
-                    panelButton.interactable = backgroundIsClickable;
+                    var panelButton = panelObject.GetComponent<RectTransform>();
                     if (backgroundIsClickable) {
-                        panelButton.onClick.AddListener(
+                        context.AddAction(panelButton,
                             () => context.TryOpenUrl(
                                 TestAdClickUrl
                               , ClickLogText));
@@ -489,12 +497,7 @@ namespace RiseOn.NativeAdMob.Editor {
                       , AdvertiserFontSize
                       , TextAnchor.MiddleLeft
                       , secondaryTextColor);
-                    CreateText(
-                        identityTextParent
-                      , StarRatingText
-                      , RatingFontSize
-                      , TextAnchor.MiddleLeft
-                      , attributionColor);
+                    EditorRating.Create(identityTextParent, 4f, RatingFontSize, attributionColor);
                     CreateText(
                         detailsObject.transform
                       , BodyText
@@ -585,7 +588,6 @@ namespace RiseOn.NativeAdMob.Editor {
                           , typeof(RectTransform)
                           , typeof(CanvasRenderer)
                           , typeof(EditorMediaGraphic)
-                          , typeof(Button)
                           , typeof(LayoutElement));
                         mediaObject.transform.SetParent(parent, false);
 
@@ -594,9 +596,8 @@ namespace RiseOn.NativeAdMob.Editor {
                         graphic.raycastTarget = true;
                         AddOutline(graphic, elementOutlineColor);
 
-                        var button = mediaObject.GetComponent<Button>();
-                        button.targetGraphic = graphic;
-                        button.onClick.AddListener(
+                        var button = mediaObject.GetComponent<RectTransform>();
+                        context.AddAction(button,
                             () => context.TryOpenUrl(
                                 TestAdClickUrl
                               , ClickLogText));
@@ -689,17 +690,15 @@ namespace RiseOn.NativeAdMob.Editor {
                         MediaObjectName
                       , typeof(RectTransform)
                       , typeof(CanvasRenderer)
-                      , typeof(EditorMediaGraphic)
-                      , typeof(Button));
+                      , typeof(EditorMediaGraphic));
                     mediaObject.transform.SetParent(contentArea, false);
                     var mediaRect = mediaObject.GetComponent<RectTransform>();
                     var mediaGraphic =
                             mediaObject.GetComponent<EditorMediaGraphic>();
                     mediaGraphic.raycastTarget = true;
                     AddOutline(mediaGraphic, elementOutlineColor);
-                    var mediaButton = mediaObject.GetComponent<Button>();
-                    mediaButton.targetGraphic = mediaGraphic;
-                    mediaButton.onClick.AddListener(
+                    var mediaButton = mediaObject.GetComponent<RectTransform>();
+                    context.AddAction(mediaButton,
                         () => context.TryOpenUrl(
                             TestAdClickUrl
                           , ClickLogText));
@@ -945,13 +944,7 @@ namespace RiseOn.NativeAdMob.Editor {
                       , secondaryTextColor
                       , InFeedTextHeightMultiplier);
                     if (tier is not InFeedTier.Compact) {
-                        CreateText(
-                            contentObject.transform
-                          , StarRatingText
-                          , secondaryFontSize
-                          , TextAnchor.MiddleLeft
-                          , attributionColor
-                          , InFeedTextHeightMultiplier);
+                        EditorRating.Create(contentObject.transform, 4f, secondaryFontSize, attributionColor, InFeedTextHeightMultiplier);
                     }
 
                     var actionRowObject = new GameObject(
@@ -1059,8 +1052,7 @@ namespace RiseOn.NativeAdMob.Editor {
                         AdChoicesText
                       , typeof(RectTransform)
                       , typeof(CanvasRenderer)
-                      , typeof(EditorAdChoicesGraphic)
-                      , typeof(Button));
+                      , typeof(EditorAdChoicesGraphic));
                     adChoicesObject.transform.SetParent(panel, false);
                     var adChoicesRect =
                             adChoicesObject.GetComponent<RectTransform>();
@@ -1069,9 +1061,8 @@ namespace RiseOn.NativeAdMob.Editor {
                             adChoicesObject
                                     .GetComponent<EditorAdChoicesGraphic>();
                     graphic.raycastTarget = true;
-                    var button = adChoicesObject.GetComponent<Button>();
-                    button.targetGraphic = graphic;
-                    button.onClick.AddListener(
+                    var button = adChoicesObject.GetComponent<RectTransform>();
+                    context.AddAction(button,
                         () => context.TryOpenUrl(
                             AdChoicesUrl
                           , AdChoicesClickLogText));
@@ -1104,7 +1095,7 @@ namespace RiseOn.NativeAdMob.Editor {
                     // opening a URL hands it to the desktop browser and the Editor
                     // never loses focus, so the wait would only ever end on its
                     // timeout.
-                    context.closeButton.onClick.AddListener(() => {
+                    context.AddAction(context.closeButton, () => {
                         if (config.Close.RedirectOnClose) {
                             context.TryOpenUrl(TestAdClickUrl, ClickLogText);
                         }
@@ -1134,7 +1125,7 @@ namespace RiseOn.NativeAdMob.Editor {
                     // The close mark drawn, not typed - U+2715 has no single font behind
                     // it across OEMs, so the device strokes it and the preview rasterizes
                     // the same strokes.
-                    static void DrawCloseGlyph(Button closeButton) {
+                    static void DrawCloseGlyph(RectTransform closeButton) {
                         var label = closeButton.GetComponentInChildren<Text>();
                         if (label != null) label.text = string.Empty;
 
@@ -1203,7 +1194,7 @@ namespace RiseOn.NativeAdMob.Editor {
                         }
                     }
 
-                    static Button CreateControlButton(
+                    static RectTransform CreateControlButton(
                         RectTransform panel
                       , string objectName
                       , string text
@@ -1212,8 +1203,7 @@ namespace RiseOn.NativeAdMob.Editor {
                         var buttonObject = new GameObject(
                             objectName
                           , typeof(RectTransform)
-                          , typeof(Image)
-                          , typeof(Button));
+                          , typeof(Image));
                         buttonObject.transform.SetParent(panel, false);
 
                         var rect = buttonObject.GetComponent<RectTransform>();
@@ -1222,8 +1212,7 @@ namespace RiseOn.NativeAdMob.Editor {
                         var image = buttonObject.GetComponent<Image>();
                         image.color = controlColor;
 
-                        var button = buttonObject.GetComponent<Button>();
-                        button.targetGraphic = image;
+                        var button = buttonObject.GetComponent<RectTransform>();
 
                         var label = CreateOverlayText(
                             buttonObject.transform
@@ -1279,6 +1268,7 @@ namespace RiseOn.NativeAdMob.Editor {
         // stopped after every cover came down.
         private void OnDestroy() {
             ReleasePause();
+            if (inputSettings != null) Destroy(inputSettings);
         }
 
         private void ReleasePause() {
@@ -1376,7 +1366,6 @@ namespace RiseOn.NativeAdMob.Editor {
                 IconObjectName
               , typeof(RectTransform)
               , typeof(Image)
-              , typeof(Button)
               , typeof(LayoutElement));
             iconObject.transform.SetParent(parent, false);
 
@@ -1384,9 +1373,8 @@ namespace RiseOn.NativeAdMob.Editor {
             image.color = callToActionColor;
             AddOutline(image, elementOutlineColor);
 
-            var button = iconObject.GetComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(
+            var button = iconObject.GetComponent<RectTransform>();
+            AddAction(button,
                 () => TryOpenUrl(
                     TestAdClickUrl
                   , ClickLogText));
@@ -1425,7 +1413,6 @@ namespace RiseOn.NativeAdMob.Editor {
                 CallToActionText
               , typeof(RectTransform)
               , typeof(Image)
-              , typeof(Button)
               , typeof(LayoutElement));
             buttonObject.transform.SetParent(parent, false);
 
@@ -1433,9 +1420,8 @@ namespace RiseOn.NativeAdMob.Editor {
             image.color = callToActionColor;
             AddOutline(image, callToActionBorderColor);
 
-            var button = buttonObject.GetComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(
+            var button = buttonObject.GetComponent<RectTransform>();
+            AddAction(button,
                 () => TryOpenUrl(
                     TestAdClickUrl
                   , $"{ClickLogText}. Ad unit ID: {adUnitId}"));
@@ -1654,6 +1640,7 @@ namespace RiseOn.NativeAdMob.Editor {
 
         private void LateUpdate() {
             RefreshResponsiveLayout(false);
+            SyncInput();
         }
 
         private void RefreshResponsiveLayout(bool force) {
