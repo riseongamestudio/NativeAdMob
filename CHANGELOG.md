@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.nativeadmob` được ghi ở đ
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-07
+
+### Sửa
+
+- Người bảo trì chạy kiểm thử preview trên project sạch; test trả lại asset và xóa đúng các thư mục test tự tạo.
+
 ## [2.1.0] - 2026-12-06
 
 ### Thay đổi

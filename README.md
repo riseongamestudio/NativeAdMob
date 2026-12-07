@@ -58,7 +58,7 @@ rồi thêm package:
     }
   ],
   "dependencies": {
-    "com.riseon.nativeadmob": "2.1.0"
+    "com.riseon.nativeadmob": "2.1.1"
   }
 }
 ```

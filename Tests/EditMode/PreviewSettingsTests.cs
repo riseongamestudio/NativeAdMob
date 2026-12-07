@@ -15,11 +15,15 @@ namespace RiseOn.NativeAdMob.Tests {
             var settings = Resources.Load("NativeAdMobPreviewSettings", type) as ScriptableObject;
             var created = settings == null;
             var saved = created ? 30000 : (int)type.GetField("sortingOrder", Flags).GetValue(settings);
+            // The topmost folder this test makes; deleting it takes the asset and every folder under it, and nothing else.
+            string topmost = null;
             try {
                 if (created) {
-                    if (!AssetDatabase.IsValidFolder("Assets/RiseOn")) AssetDatabase.CreateFolder("Assets", "RiseOn");
-                    if (!AssetDatabase.IsValidFolder("Assets/RiseOn/NativeAdMob")) AssetDatabase.CreateFolder("Assets/RiseOn", "NativeAdMob");
-                    if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/RiseOn/NativeAdMob", "Resources");
+                    foreach (var (parent, name) in new[] { ("Assets", "RiseOn"), ("Assets/RiseOn", "NativeAdMob"), ("Assets/RiseOn/NativeAdMob", "Resources") }) {
+                        if (AssetDatabase.IsValidFolder(parent + "/" + name)) continue;
+                        AssetDatabase.CreateFolder(parent, name);
+                        topmost ??= parent + "/" + name;
+                    }
                     settings = ScriptableObject.CreateInstance(type);
                     AssetDatabase.CreateAsset(settings, Path);
                 }
@@ -33,7 +37,7 @@ namespace RiseOn.NativeAdMob.Tests {
                     Assert.That(last + .5f, Is.LessThan(32767));
                 }
             } finally {
-                if (created) AssetDatabase.DeleteAsset(Path);
+                if (created) AssetDatabase.DeleteAsset(topmost ?? Path);
                 else type.GetField("sortingOrder", Flags).SetValue(settings, saved);
             }
         }
