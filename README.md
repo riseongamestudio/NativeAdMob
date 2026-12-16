@@ -1,46 +1,39 @@
 # RiseOn.NativeAdMob
 
-Native ad của AdMob hiển thị theo ba kiểu: toàn màn hình, nửa màn hình
-(collapsible) và ô trong danh sách (in-feed), kèm hai màn che trơn xếp cùng thang
-với ad. Chạy trên Android và iOS, có bản xem trước trong Editor.
+AdMob native ads in three layouts: full screen, half screen (collapsible), and in-feed slots, with two solid covers ordered alongside ads. Supports Android and iOS, with an Editor preview.
 
 Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 
-## Mục lục
+## Contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-  - [Tạo placement](#tạo-placement)
-  - [Callback đến trên thread native](#callback-đến-trên-thread-native)
-  - [Màn che](#màn-che)
-  - [Ô in-feed](#ô-in-feed)
-  - [Trong Editor](#trong-editor)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+  - [Create a placement](#create-a-placement)
+  - [Native-thread callbacks](#native-thread-callbacks)
+  - [Covers](#covers)
+  - [In-feed slots](#in-feed-slots)
+  - [Editor](#editor)
+- [Components](#components)
+- [Change log](#change-log)
+- [License](#license)
 
-## Yêu cầu
+## Requirements
 
-| Phụ thuộc | Cách có | Dùng cho |
+| Dependency | Installation | Purpose |
 |---|---|---|
-| Unity 6000.3 trở lên | Unity Hub | Developer dùng phiên bản Unity tối thiểu của pack |
-| Odin Inspector | Developer cài bản có giấy phép từ Sirenix | Mọi assembly của pack yêu cầu Odin; Requirements báo lỗi khi thiếu |
-| `com.google.ads.mobile` 11.5.0 | Tự cài theo `package.json` (trên OpenUPM cần scope `com.google`) | Plugin Google Mobile Ads cho Unity. Plugin này mang theo SDK native (Android `play-services-ads`, iOS pod `Google-Mobile-Ads-SDK`) |
-| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | Bản xem trước trong Editor |
+| Unity 6000.3 or later | Unity Hub | Minimum supported Unity version |
+| Odin Inspector | Install a licensed Sirenix copy | All package assemblies require Odin; Requirements reports its absence |
+| `com.google.ads.mobile` 11.5.0 | Installed through `package.json`; OpenUPM needs scope `com.google` | Google Mobile Ads Unity plugin, including native Android `play-services-ads` and iOS pod `Google-Mobile-Ads-SDK` |
+| `com.unity.ugui` 2.0.0 | Installed through `package.json` | Editor preview |
+| `com.unity.modules.uielements` 1.0.0 | Installed through `package.json` | UI Toolkit preview interaction |
 
-Developer có thể giữ pack trong bản build desktop/WebGL. Trên các player này,
-pack ghi một lỗi khi khởi động mỗi phiên; ad và màn che không hoạt động, các lệnh
-gọi tiếp theo không ghi thêm lỗi nền tảng. Developer vẫn dùng preview trong Editor.
-Developer build Android phải chọn Standard Google Mobile Ads SDK trong
-Project Settings > RiseOn > Native AdMob (`Project/RiseOn/NativeAdMob`); validator kiểm cấu hình SDK Android.
+Developers can retain the package in desktop/WebGL builds. These Players log one error at startup per session; ads and covers have no effect and subsequent calls do not repeat platform errors. Editor preview remains available. Android builds must select Standard Google Mobile Ads SDK in Project Settings > RiseOn > Native AdMob (`Project/RiseOn/NativeAdMob`); the validator checks the Android SDK configuration.
 
-## Cài đặt
+## Installation
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon`, và registry OpenUPM với scope
-`com.google` (để kéo được plugin Google Mobile Ads) vào `Packages/manifest.json`,
-rồi thêm package:
+**RiseOn registry** (recommended): add RiseOn scope `com.riseon` and OpenUPM scope `com.google` (for Google Mobile Ads) to `Packages/manifest.json`, then add the package:
 
 <!-- riseon:self-install -->
 ```json
@@ -58,7 +51,7 @@ rồi thêm package:
     }
   ],
   "dependencies": {
-    "com.riseon.nativeadmob": "2.1.1"
+    "com.riseon.nativeadmob": "2.1.2"
   }
 }
 ```
@@ -66,14 +59,13 @@ rồi thêm package:
 
 **Git URL**: *Package Manager → + → Add package from git URL*:
 
-```
+```text
 https://github.com/riseongamestudio/NativeAdMob.git
 ```
 
-Cài bằng git thì plugin Google Mobile Ads vẫn phải lấy được từ một registry (vd.
-OpenUPM như trên), vì Package Manager không tự kéo phụ thuộc qua git.
+Git installations still need a registry such as OpenUPM for Google Mobile Ads; Package Manager does not resolve Git dependencies automatically.
 
-**Thư mục local**: developer thêm package trong `Packages/manifest.json`:
+**Local directory**: add the package to `Packages/manifest.json`:
 
 ```json
 {
@@ -83,39 +75,28 @@ OpenUPM như trên), vì Package Manager không tự kéo phụ thuộc qua git.
 }
 ```
 
-Developer giữ cấu hình registry cho dependency khi cài từ thư mục local.
-Người nâng cấp đọc thay đổi API trong [CHANGELOG.md](CHANGELOG.md).
+Retain the dependency registries for local installations. Read API changes in [CHANGELOG.md](CHANGELOG.md) when upgrading.
 
-Developer dùng preview tương tác qua UIDocument mà không cần EventSystem; phần vẽ
-giữ uGUI và sprite close. Developer chỉnh **Preview Order** tại trang Native AdMob;
-stack preview/cover mặc định 30000–30004, trên Canvas game 0–9999. Developer bấm
-**Create preview settings** khi muốn lưu order trong project; mở trang không tạo file.
+Interactive previews use UIDocument without an EventSystem; drawing retains uGUI and the close sprite. Set **Preview Order** on the Native AdMob page: preview/cover defaults are 30000–30004, above game Canvas orders 0–9999. Click **Create preview settings** to persist the order; opening the page creates no file.
 
-Developer xem rating Editor bằng sprite đầy/nửa/viền; developer dùng rating in-feed
-Android/iOS qua vector native có antialias.
+Editor ratings use full/half/outlined sprites. Android/iOS in-feed ratings use antialiased native vectors.
 
-## Tổng quan
+## Overview
 
-| Kiểu | Lớp | Dùng cho |
+| Layout | Class | Purpose |
 |---|---|---|
-| Toàn màn hình | `FullScreenAd` | App open, interstitial, end card |
-| Nửa màn hình | `HalfScreenAd` | Collapsible ở nửa dưới màn hình; `HeightRatio` là phần bị che |
-| In-feed | `InFeedAd` | Ô trong danh sách; một instance cho mỗi ad unit, nhiều ô |
-| Màn che | `FullScreenCover`, `HalfScreenCover` | Màn trơn che khoảng giữa các ad |
+| Full screen | `FullScreenAd` | App open, interstitial, end card |
+| Half screen | `HalfScreenAd` | Collapsible in the lower screen; `HeightRatio` is the covered fraction |
+| In-feed | `InFeedAd` | List slots; one instance per ad unit, multiple slots |
+| Covers | `FullScreenCover`, `HalfScreenCover` | Solid layers covering gaps between ads |
 
-Ad được vẽ bằng view native của hệ điều hành, đè lên Unity. Assembly core giữ API
-và máy trạng thái. Ba assembly nền tảng (Android, IOS, Editor) được biên dịch
-trong Editor; player chỉ nhận implementation đúng nền tảng và tự cắm vào core
-lúc khởi động. Pack chỉ lo nạp và
-hiển thị; chính sách của game (gói bỏ quảng cáo, tần suất, remote config) nằm ở
-phía game, trước khi gọi pack.
+Operating-system native views draw above Unity. The core assembly contains the API and state machine. Android, IOS, and Editor platform assemblies compile in the Editor; Players receive only their platform implementation, which registers with core at startup. The package loads and displays ads; game policy such as remove-ads purchases, frequency, and Remote Config belongs in game code before calling it.
 
-## Hướng dẫn nhanh
+## Quick start
 
-### Tạo placement
+### Create a placement
 
-Mỗi placement là một instance sống trọn đời app, tạo một lần lúc khởi động, sau
-khi Google Mobile Ads đã khởi tạo:
+Create one placement instance at startup, after Google Mobile Ads initialization, and retain it for the app lifetime:
 
 ```csharp
 using RiseOn.NativeAdMob;
@@ -124,42 +105,32 @@ using UnityEngine;
 var interstitial = new FullScreenAd(new FullScreenAd.Settings {
     AdUnitId        = "ca-app-pub-xxxxxxxx/yyyyyyyy",
     BackgroundColor = Color.black,
-    Format          = "interstitial",                 // tên placement, đi kèm mọi OnAdPaid
+    Format          = "interstitial",                 // Placement name included in every OnAdPaid
     Close           = new CloseSettings { Cooldown = 3 },
 });
 interstitial.OnAdPaid   += info => LogRevenue(info.Format, info.Value, info.Currency);
 interstitial.OnAdHidden += OnInterstitialClosed;
-interstitial.Load();      // gọi một lần; pack tự nạp tiếp và tự thử lại
+interstitial.Load();      // Call once; the package reloads and retries automatically.
 
-// khi cần hiện
+// Show when needed.
 if (interstitial.IsReady()) interstitial.Show();
 ```
 
-- Kết quả hiển thị về qua `OnAdDisplayed`, `OnAdDisplayFailed`, `OnAdHidden`.
-- `HalfScreenAd` dùng y như vậy, thêm `HeightRatio` trong `Settings`.
-- Placement nào hiện ad thứ hai ngay khi ad đầu đóng thì đặt `CacheSize = 2`.
-- `CloseSettings` quyết nút đóng: thời gian chờ (`Cooldown`), cạnh đặt nút
-  (`CloseSide`), vị trí đồng hồ (`TimerSide`), bấm đóng có mở quảng cáo không
-  (`RedirectOnClose`); đổi sau được bằng `SetClose`.
+- Display results arrive through `OnAdDisplayed`, `OnAdDisplayFailed`, and `OnAdHidden`.
+- `HalfScreenAd` works the same way, with `HeightRatio` in `Settings`.
+- Set `CacheSize = 2` for placements that display a second ad as soon as the first closes.
+- `CloseSettings` controls cooldown (`Cooldown`), button side (`CloseSide`), timer side (`TimerSide`), and whether closing opens the advertised destination (`RedirectOnClose`); change it later with `SetClose`.
 
-### Callback đến trên thread native
+### Native-thread callbacks
 
-Mọi event của pack đến trên thread native, **không** phải thread Unity. Việc gì
-đụng tới Unity trong handler phải tự đưa về main thread (`UniTask.Post`,
-`SynchronizationContext`...). Giá trị cần đọc trong callback thì tính sẵn từ
-trước, đừng để nó được ghi qua một lệnh post sang main thread.
+All package events arrive on native threads, **not** Unity's thread. Marshal Unity work to the main thread yourself (`UniTask.Post`, `SynchronizationContext`, etc.). Compute values needed by callbacks beforehand; do not rely on a posted main-thread command to produce them.
 
-### Màn che
+### Covers
 
-- Nửa màn hình: `HalfScreenCover.Show(color, heightRatio)` **trước**, rồi mới
-  `Show()` một `HalfScreenAd` cùng `HeightRatio`; hạ màn che khi ad xong.
-- Toàn màn hình: `FullScreenCover.Show()` trước, thường để che khoảng giữa hai
-  quảng cáo nối nhau. Màn che toàn màn hình làm Unity dừng, nên `Hide()` phải
-  được gọi từ một thread không chạy qua player loop (thực tế là callback của
-  chính SDK quảng cáo), và mọi đường kết thúc, kể cả hiển thị thất bại, đều phải
-  hạ.
+- Half screen: call `HalfScreenCover.Show(color, heightRatio)` **before** showing a `HalfScreenAd` with the same `HeightRatio`; remove the cover when the ad finishes.
+- Full screen: call `FullScreenCover.Show()` first, typically between chained ads. This pauses Unity, so call `Hide()` from a thread independent of the player loop, normally the ad SDK's own callback. Every terminal path, including display failure, must remove the cover.
 
-### Ô in-feed
+### In-feed slots
 
 ```csharp
 var feed = new InFeedAd(new InFeedAd.Settings {
@@ -167,37 +138,33 @@ var feed = new InFeedAd(new InFeedAd.Settings {
     SlotCount = 3,
 });
 
-feed.Initialize(new Vector2Int(widthPx, heightPx), roundCornerPx: 24);  // khi đã đo được ô, gọi lại khi ô đổi cỡ
-feed[0].SetPosition(new Vector2Int(xPx, yPxFromTop));                   // tọa độ pixel, gốc trên-trái
+feed.Initialize(new Vector2Int(widthPx, heightPx), roundCornerPx: 24);  // Call after measuring the slot and again when it resizes.
+feed[0].SetPosition(new Vector2Int(xPx, yPxFromTop));                   // Pixels, top-left origin.
 feed[0].Show();
-feed[0].Hide();                                                          // khi ô rời màn hình
+feed[0].Hide();                                                       // When the slot leaves the viewport.
 ```
 
-- In-feed tự nạp từ lúc tạo; tạo sớm để ad kịp sẵn trước khi ô đầu tiên hiện.
-- Chỉ show khi ô nằm trọn trong khung nhìn. Pack không vẽ gì khi chưa có ad, nên
-  giữ một placeholder của game bên dưới ô.
-- Cách đo ô từ uGUI và đổi bán kính bo góc sang pixel:
-  [tài liệu core, mục A11](Runtime/README.md#a11-tích-hợp-vào-game).
+- In-feed loading starts at creation; create it early so the first slot can have an ad ready.
+- Show only fully visible slots. The package draws nothing without an ad, so retain a game placeholder underneath.
+- Measure uGUI slots and convert corner radii to pixels as described in [core integration, A11](Runtime/README.md#a11-game-integration).
 
-### Trong Editor
+### Editor
 
-Developer tương tác với preview qua UIDocument; phần vẽ dùng uGUI. Canvas game
-ở dải 0–9999, preview/cover mặc định 30000–30004; developer chỉnh Preview Order
-trên trang Native AdMob. Chi tiết: [Runtime/Platforms/Editor/README.md](Runtime/Platforms/Editor/README.md).
+Preview interaction uses UIDocument; drawing uses uGUI. Keep game Canvases in 0–9999; preview/cover defaults are 30000–30004. Set Preview Order on the Native AdMob page. See [Editor details](Runtime/Platforms/Editor/README.md).
 
-## Thành phần
+## Components
 
-| Tài liệu | Nội dung |
+| Document | Contents |
 |---|---|
-| [Runtime/README.md](Runtime/README.md) | Kiến trúc, vòng đời ad, engine layout, template, luật chung (cache, xếp lớp, pause, layout, media, AdChoices...), quy trình và sổ sự cố |
-| [Runtime/Platforms/Android/README.md](Runtime/Platforms/Android/README.md) | Riêng Android: Activity, window type, luồng giao sự kiện, cổng javac, adb |
-| [Runtime/Platforms/iOS/README.md](Runtime/Platforms/iOS/README.md) | Riêng iOS: bảng đối chiếu file, quy ước pt/px, subview, UnityPause |
-| [Runtime/Platforms/Editor/README.md](Runtime/Platforms/Editor/README.md) | Bản xem trước trong Editor: ảnh chụp thay vì mô phỏng, sorting order, pause |
+| [Runtime/README.md](Runtime/README.md) | Architecture, ad lifecycle, layout engine, templates, shared cache/layer/pause/layout/media/AdChoices rules, operation, and incident records |
+| [Android](Runtime/Platforms/Android/README.md) | Activities, window types, event dispatch, javac gate, adb |
+| [iOS](Runtime/Platforms/iOS/README.md) | File correspondence, pt/px conventions, subviews, UnityPause |
+| [Editor](Runtime/Platforms/Editor/README.md) | Representative captures rather than full simulation, sorting order, pause |
 
-## Lịch sử thay đổi
+## Change log
 
-Xem [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Giấy phép
+## License
 
-MIT, xem [LICENSE.md](LICENSE.md).
+MIT; see [LICENSE.md](LICENSE.md).

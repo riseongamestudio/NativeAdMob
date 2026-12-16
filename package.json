@@ -1,19 +1,26 @@
 {
   "name": "com.riseon.nativeadmob",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "displayName": "Native AdMob",
-  "description": "Native AdMob ads for Unity with full-screen, half-screen (collapsible) and in-feed layouts",
-  "documentationUrl": "https://github.com/riseongamestudio/NativeAdMob/blob/v2.1.1/README.md",
+  "description": "Native AdMob ads for Unity with full-screen, half-screen (collapsible) and in-feed layouts.",
+  "documentationUrl": "https://github.com/riseongamestudio/NativeAdMob/blob/v2.1.2/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
     "com.google.ads.mobile": "11.5.0",
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.uielements": "1.0.0"
   },
   "unity": "6000.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/riseongamestudio/NativeAdMob.git"
-  }
+  },
+  "keywords": [
+    "advertising",
+    "admob",
+    "native-ads",
+    "monetization"
+  ]
 }

@@ -55,7 +55,7 @@ namespace RiseOn.NativeAdMob.Validation {
                     }
                 }
                 if (GUILayout.Button("Open Google Mobile Ads Settings")) {
-                    EditorApplication.ExecuteMenuItem("Assets/Google Mobile Ads/Settings");
+                    EditorApplication.ExecuteMenuItem("Assets/Google Mobile Ads/Settings...");
                 }
 
                 static void DrawPreviewSettings() {

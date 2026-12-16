@@ -1,33 +1,20 @@
 # NativeAdMob — Android
 
-Maintainer dùng bridge Java trong `Bridge/NativeAdMob.androidlib` với Google Mobile Ads Standard SDK; Next-Gen bị chặn trước build.
-Maintainer biên dịch mọi file Java với source/target 8, Android SDK và đúng các GMA classes.jar mà host resolve; compileOnly tránh đóng gói SDK hai lần.
-Maintainer giữ tên Java/proxy trùng tuyệt đối vì AndroidJavaProxy dispatch theo tên.
-Maintainer giữ lệnh view trên main Handler và sự kiện C# trên HandlerThread riêng; chụp tham số, kể cả generation, trước khi post.
+Maintainers use the Java bridge under `Bridge/NativeAdMob.androidlib` with the Google Mobile Ads Standard SDK; Next-Gen is blocked before build. Compile every Java file with source/target 8, the Android SDK, and the exact GMA classes.jar resolved by the host; compileOnly avoids packaging the SDK twice. Java/proxy names must match exactly because AndroidJavaProxy dispatches by name. Keep view commands on the main Handler and C# events on a dedicated HandlerThread; capture arguments, including generation, before posting.
 
-Maintainer giữ overlay full-screen là Activity, dùng orientation BEHIND để theo host portrait, landscape hoặc auto-rotate.
-Maintainer không khai orientation cố định trong manifest và bỏ yêu cầu runtime trên API 26: translucent Activity trên phiên bản này không được yêu cầu orientation.
-Maintainer giữ cover full-screen opaque và không đặt noHistory; ad Activity ở trên không được làm cover tự finish.
-Developer bật cover half trước ad half vì cả hai dùng APPLICATION_SUB_PANEL; không đổi sang type 1003 để giả lập z-order.
+Keep full-screen overlays as Activities, using orientation BEHIND to follow the host's portrait, landscape, or auto-rotation. Declare no fixed orientation in the manifest and omit the runtime request on API 26, where translucent Activities cannot request orientation. Keep the full-screen cover opaque and omit noHistory; an ad Activity above it must not cause the cover to finish. Developers show the half-screen cover before the half-screen ad because both use APPLICATION_SUB_PANEL; do not switch to type 1003 to imitate z-order.
 
-Maintainer giữ native view trong hệ tọa độ px của cửa sổ thật, đọc WindowInsets của chính cửa sổ đó và tránh đoán cutout theo thiết bị.
-Maintainer giữ AdChoices ở view SDK, kiểm lại bytecode/cây view khi nâng GMA vì lớp overlay nội bộ của SDK không có hợp đồng ổn định.
-Maintainer giữ redirect chỉ được kích hoạt từ touch bắt đầu trên close và chờ cửa sổ mất foreground; SDK báo click chưa chứng minh màn đích đã mở.
-Developer xem hợp đồng pause/callback tại [core](../../README.md).
+Keep native views in the real window's pixel coordinate system, read that window's WindowInsets, and avoid guessing cutouts by device. Keep AdChoices in the SDK view; recheck bytecode/view trees when upgrading GMA because its internal overlay classes have no stable contract. Trigger redirects only from touches starting on close, and wait for the window to lose foreground; an SDK click event does not prove the destination opened. Developers read the pause/callback contract in [core](../../README.md).
 
-## Chẩn đoán layout trên thiết bị
+## Diagnosing device layouts
 
-Maintainer dùng `adb` từ Android SDK của project, thay `<serial>` bằng thiết bị cần kiểm và `<đường-dẫn-local>` bằng nơi lưu kết quả:
+Maintainers use the project's Android SDK `adb`, replacing `<serial>` with the target device and `<local-path>` with the output location:
 
 ```text
 adb -s <serial> logcat -v time -s OverlayAd:V InFeedAd:V NativeAd:V
 adb -s <serial> shell dumpsys window windows
 adb -s <serial> shell uiautomator dump --windows /data/local/tmp/nativeadmob-ui.xml
-adb -s <serial> pull /data/local/tmp/nativeadmob-ui.xml <đường-dẫn-local>
+adb -s <serial> pull /data/local/tmp/nativeadmob-ui.xml <local-path>
 ```
 
-Maintainer thu log trong lúc tái hiện để đối chiếu `In-feed validation failed:`, lý do `registered assets overlap` / `is clipped` và `In-feed AdChoices:` với bounds px trong cây view.
-Maintainer dùng thứ tự và `mFrame` trong kết quả window để xác định in-feed (`APPLICATION_PANEL`) hoặc ad/cover half (`APPLICATION_SUB_PANEL`).
-Maintainer tìm text, bounds và `content-desc` của dấu AdChoices trong XML; cấu trúc con do SDK quyết định.
-Maintainer dùng cây của mọi window cho in-feed và half; `dumpsys activity top` chỉ thể hiện cây Activity nên không đủ để kiểm các window con.
-Maintainer chạy các lệnh đường dẫn thiết bị bằng PowerShell; nếu dùng Git Bash, đặt `MSYS_NO_PATHCONV=1` để giữ nguyên `/data/local/tmp/...`.
+Collect logs while reproducing the issue to compare `In-feed validation failed:`, `registered assets overlap` / `is clipped`, and `In-feed AdChoices:` with pixel bounds in the view tree. Use window order and `mFrame` to identify in-feed (`APPLICATION_PANEL`) and half-screen ad/cover (`APPLICATION_SUB_PANEL`) windows. Find AdChoices text, bounds, and `content-desc` in the XML; the SDK owns its child structure. Collect all window trees for in-feed and half-screen ads: `dumpsys activity top` only shows Activity trees and is insufficient for child windows. Run device-path commands in PowerShell; in Git Bash set `MSYS_NO_PATHCONV=1` to preserve `/data/local/tmp/...`.

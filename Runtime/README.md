@@ -1,225 +1,122 @@
-# NativeAdMob: hợp đồng tích hợp
+# NativeAdMob integration contract
 
-Developer tích hợp pack đọc [README gốc](../README.md) để cài đặt và tạo placement.
-Maintainer đọc các quy tắc dưới đây trước khi sửa transport hoặc layout:
+Integrators read the [root README](../README.md) for installation and placement creation. Maintainers read these rules before changing transport or layout:
 
 - [Android](Platforms/Android/README.md)
 - [iOS](Platforms/iOS/README.md)
 - [Editor](Platforms/Editor/README.md)
 
-## A11. Tích hợp vào game
+## A11. Game integration
 
-Developer phải tự chuyển callback sang player loop trước khi gọi API Unity cần main thread.
-Pack giữ thread native: Android giao sự kiện qua một HandlerThread; iOS giữ thread callback; Editor gọi đồng bộ.
-Developer phải tính trước dữ liệu cần API Unity và chuyển kết quả vào callback native.
+Marshal callbacks to the player loop before calling Unity APIs that require the main thread. The package retains native threads: Android dispatches on a HandlerThread, iOS retains the callback thread, and Editor callbacks are synchronous. Compute Unity-dependent data in advance and pass the results into native callbacks.
 
-Developer phải gọi `FullScreenCover.Hide()` trên mọi đường kết thúc show, kể cả display failure, từ callback độc lập với player loop.
-Màn che full dừng Unity; coroutine, Update và callback đã post về Unity không thể gỡ màn che khi loop đang dừng.
-Developer dùng `HalfScreenCover` với tỉ lệ 1 nếu cần màn che toàn màn mà không pause.
-Developer bật màn che half trước khi mở ad half để giữ đúng thứ tự window trên cả hai nền tảng.
-Developer giữ Canvas game trong dải 0–9999; preview/cover dùng dải native 30000–32767, chỉnh tại trang Native AdMob; xem README Editor.
+Call `FullScreenCover.Hide()` from a callback independent of the player loop on every terminal display path, including display failure. Full-screen covers pause Unity; coroutines, Update, and callbacks posted to Unity cannot remove them while the loop is paused. Use `HalfScreenCover` with ratio 1 for full-screen coverage without pausing. Show half-screen covers before half-screen ads to retain window order on both platforms. Keep game Canvases in 0–9999; preview/cover uses the native band 30000–32767, configurable on the Native AdMob page; see the Editor README.
 
-Developer giữ một `InFeedAd` cho mỗi ad unit, gọi `Initialize` trước khi dùng slot và `Dispose` khi bỏ unit.
-Callback `onDisplayed` thuộc đúng lần `Item.Show`; hide, initialize lại và dispose hủy callback đang chờ.
-Callback trễ không được hoàn tất lần show mới, và callback chỉ chạy một lần.
-Developer không chồng vòng retry lên retry native của pack.
+Keep one `InFeedAd` per ad unit, call `Initialize` before using slots, and `Dispose` when dropping the unit. Each `onDisplayed` belongs to its `Item.Show`; hide, reinitialize, and dispose cancel pending callbacks. Late callbacks must not complete new shows, and callbacks run once. Do not add a retry loop over the package's native retry.
 
-## Quyết định cần giữ khi bảo trì
+## Maintenance decisions to preserve
 
-Maintainer giữ readiness do native công bố và cached count đi cùng completion; paid event bám identity ad, độc lập load generation.
-Maintainer giữ code 0 riêng cho load thành công; lỗi SDK code 0 đi qua code -1 và message giữ domain, code, message gốc.
-Maintainer giữ generation từ C# qua client, Java/Obj-C++ và callback, chụp giá trị trước khi đưa sự kiện vào queue.
-Maintainer giữ callback anchor static readonly và chữ ký JNI/PInvoke đồng bộ ở cả hai đầu.
-Maintainer giữ preview tức thời với vài layout đại diện; preview không mô phỏng network, dwell hoặc toàn bộ layout engine.
-Maintainer sửa cả ba nền tảng khi đổi luật layout chung và kiểm riêng khác biệt native.
-Maintainer giữ ad full-screen bằng Activity/presentation để SDK mediation sở hữu foreground và vòng đời hợp lệ.
-Maintainer giữ cache ad trong giới hạn một giờ, không hủy ad ấm chỉ để nạp ad khác và không dùng hạn bốn giờ của AppOpenAd.
-Maintainer giữ native AdChoices do SDK vẽ, giữ media có kích thước hợp lệ và không thay asset đăng ký bằng view giả.
+Retain native-published readiness and cached counts accompanying completion; paid events follow ad identity independently of load generation. Reserve code 0 for successful loads; SDK errors with code 0 use code -1 with the original domain/code/message in the message. Preserve generation across C#, clients, Java/Obj-C++, and callbacks, capturing values before queueing events. Keep static readonly callback anchors and matching JNI/PInvoke signatures at both ends.
 
-## Yêu cầu cài đặt
+Keep immediate previews with representative layouts; they do not simulate networking, dwell, or the full layout engine. Change all three platforms when changing shared layout rules, and verify native differences separately. Keep full-screen ads as Activities/presentations so mediation SDKs retain valid foreground ownership and lifecycles. Keep ads cached for at most one hour; do not destroy warm ads just to load others or use AppOpenAd's four-hour limit. Keep SDK-rendered native AdChoices, valid media dimensions, and real registered asset views.
 
-Developer dùng Unity 6000.3 trở lên và Odin Inspector; mọi assembly của pack cần `ODIN_INSPECTOR`, trừ Requirements báo thiếu Odin.
-Pack không gọi API Odin, nhưng các pack RiseOn dùng cùng yêu cầu cài đặt.
-Developer dùng ad và màn che trên Android/iOS hoặc preview trong Editor. Developer có thể giữ pack khi build desktop/WebGL; pack ghi một lỗi unsupported lúc khởi động mỗi phiên, và các lệnh ad/cover không hoạt động và không ghi thêm lỗi nền tảng.
-Developer chọn Standard Google Mobile Ads SDK cho Android tại Project Settings > RiseOn > Native AdMob.
+## Installation requirements
 
+Use Unity 6000.3 or later and Odin Inspector; every package assembly requires `ODIN_INSPECTOR`, except Requirements, which reports missing Odin. The package does not call Odin APIs, but RiseOn packages share installation requirements. Ads/covers run on Android/iOS and preview runs in the Editor. Desktop/WebGL builds may retain the package: one unsupported error is logged at startup per session, and ad/cover calls have no effect or repeated platform errors. Select Standard Google Mobile Ads SDK for Android in Project Settings > RiseOn > Native AdMob.
 
-Maintainer giữ các quyết định layout sau khi sửa engine:
+Maintainers preserve the following layout decisions when changing the engine.
 
-## B6. Layout: tháp ưu tiên và luật chữ
+## B6. Layout priorities and text rules
 
-Maintainer chỉ hiển thị layout hợp lệ trong rect được yêu cầu và giữ tháp ưu
-tiên: (1) nhiều element nhất → (2) bố cục đẹp → (3) phóng to
-element quan trọng.
+Only display layouts valid for the requested rectangle. Prioritize (1) the most elements, then (2) attractive layout, then (3) enlarging important elements.
 
-- **Chữ: trọn hoặc một dòng cuộn, không bao giờ cắt.** Thứ tự nhượng bộ:
-  **nguyên vẹn > cỡ chữ > cuộn.** In-feed: `TEXT_LADDER_MODES` / `TEXT_LADDER_SCALES` —
-  wrapped 1.0/0.85/0.7 → cuộn dòng phụ 0.8/0.65 → wrapped 0.55 → cuộn phụ
-  0.5 → cuộn cả headline 0.8/0.65/0.5; nấc cuộn luôn nhỏ hơn cỡ wrapped đã
-  thất bại; `NudgeCutTextsWhole` trước mỗi nấc. Overlay rail: trần scale theo
-  **bề rộng** rail (160dp→0, 400dp→1), thêm dòng (headline ≤4, body ≤6), hạ
-  scale 3 nấc 0.34, rồi mới marquee; `MARQUEE_TEXT_SHRINK` 0.8.
-- **Điểm in-feed** (`EvaluatePlan`): di chuyển 1 000 000/px · trống 100/px ·
-  lệch tier 1 000 · mỗi chữ cuộn 3 000 · media phải 500 · scrim 6 000 · diện
-  tích media −30/% · mỗi element −10 000. Cuộn là giá giữ một element, không
-  bao giờ thắng element bị bỏ.
-- **Tier là thang cỡ chữ, không phải cỡ ô**. Scorer được leo ROOMY
-  cho ô 96dp → **mọi spacing tier phát ra bị chặn theo cạnh ngắn ô**
-  (`CellSpacingCapPx` = clamp(shortSide×0.02, 1dp, 5dp); CTA padding ≤
-  shortSide×0.035; scrim pad = clamp(shortSide×0.015, 1dp, 4dp)).
-- **Asset rỗng không chiếm chỗ**; creative thiếu asset → **ẩn,
-  nhường chỗ**, không loại ad. Validator chỉ chặn vì chính sách (chữ cắt, media
-  dưới sàn, đè nhau).
-- **Sàn 72dp** (`MIN_ICON_ROW_TEXT_WIDTH_DP`): headline cạnh icon phải còn
-  ≥72dp chữ, không thì icon đứng riêng, chữ full width. **Một neo mỗi khối**: icon đứng riêng thì chữ căn giữa dưới nó; icon cạnh thì lề trái.
-- **Icon ngồi hàng nút lấy chiều cao nút** (`min(iconTier, ctaHeight)`).
-- Box lấy cỡ từ ô/ad, chữ từ box: CTA = clamp(shortSide×0.18, 24dp, 36dp),
-  badge = clamp(shortSide×0.10, 15px, 18dp); tỉ lệ chữ 0.45 / 0.55. Ngưỡng
-  viết dp; vài sàn px có chủ ý (15, 19, 256).
-- Cả rect click được; latch chống double-click nhả theo visibility (in-feed,
-  half) / focus (full).
-- Maintainer lập kế hoạch né trong `onMeasure` theo kích thước thật và giữ khóa idempotent khi yêu cầu layout lại; không để vòng measure → mutate → layout chạy mãi.
+- **Text is whole or scrolls on one line; never clip it.** Prefer whole text, then font size, then scrolling. In-feed `TEXT_LADDER_MODES` / `TEXT_LADDER_SCALES`: wrapped 1.0/0.85/0.7 → secondary scrolling 0.8/0.65 → wrapped 0.55 → secondary scrolling 0.5 → headline scrolling 0.8/0.65/0.5. A scrolling step is always smaller than the wrapped size that failed; run `NudgeCutTextsWhole` before each step. Overlay rails cap scale by rail **width** (160dp→0, 400dp→1), add lines (headline ≤4, body ≤6), reduce scale by three 0.34 steps, then use marquee; `MARQUEE_TEXT_SHRINK` is 0.8.
+- **In-feed scoring** (`EvaluatePlan`): movement 1,000,000/px; empty space 100/px; tier deviation 1,000; each scrolling text 3,000; right-side media 500; scrim 6,000; media area −30/%; each element −10,000. Scrolling pays to retain an element and never outranks removing one.
+- **Tiers define text scale, not slot size.** Scoring may choose ROOMY for a 96dp slot, so cap all emitted tier spacing by the slot's short side: `CellSpacingCapPx` = clamp(shortSide×0.02, 1dp, 5dp), CTA padding ≤ shortSide×0.035, scrim padding = clamp(shortSide×0.015, 1dp, 4dp).
+- **Missing assets occupy no space.** Hide missing creative assets and reuse their space instead of rejecting the ad. Validation rejects policy failures: clipped text, undersized media, or overlap.
+- **72dp floor** (`MIN_ICON_ROW_TEXT_WIDTH_DP`): a headline beside an icon needs ≥72dp text width; otherwise put the icon alone and use full-width text. **One anchor per block:** center text below a standalone icon; left-align beside an icon.
+- An icon in the button row uses button height: `min(iconTier, ctaHeight)`.
+- Boxes derive size from the slot/ad, and text from boxes: CTA = clamp(shortSide×0.18, 24dp, 36dp), badge = clamp(shortSide×0.10, 15px, 18dp), text ratios 0.45 / 0.55. Thresholds use dp, with intentional pixel floors of 15, 19, and 256.
+- The entire rectangle is clickable. The double-click latch releases on visibility for in-feed/half-screen and focus for full-screen.
+- Plan avoidance in `onMeasure` using actual dimensions and retain idempotence when requesting layout again; avoid an endless measure → mutate → layout cycle.
 
-## B7. Media: sàn chính sách và template
+## B7. Media policy floors and templates
 
-- **Asset chính luôn qua `MediaView`/`GADMediaView`.** `setImageView()` là
-  AdMob từ chối request với mã 3. Ảnh fallback là `ImageView` **con** của
-  MediaView.
-- **120dp chỉ cho creative có video**; ảnh: thang 56/88/120dp, sàn **48dp**
-  (`MediaPolicyFloorPx`). Video không vừa → layout **không media** (không video
-  nhỏ, không ảnh tĩnh trong MediaView, không scrim). Ô 96dp trên máy thật
-  **không bao giờ hiện video**.
-- **Không cắm view vào TRONG MediaView**: con của nó thuộc SDK,
-  không sống qua bind. Ambient là anh em đứng sau.
-- **Nền đen MediaView là chủ đích**; band letterbox bằng màu panel,
-  đen chỉ cho video.
-- **Media trái**; `MEDIA_RIGHT` phạt 500, không thắng hoà.
-- **Scrim là phương án cuối** (penalty 6 000): ảnh FIT + ambient crop-phủ dim
-  55% sau, **một** veil `#B3000000` phủ toàn ô, khối chữ neo đáy. Ambient chỉ
-  cho scrim. `IsAllowedScrimOverlay` cho chữ trong khối scrim đè
-  media.
-- **Video không bao giờ làm nền**.
-- **Không hardcode ratio fallback**: không báo → nguyên dải trống lớn nhất đã
-  qua sàn; có báo → box đúng cỡ, nở tới giới hạn thật, slack chia đôi
-  khi đo layout. `DEFAULT_MEDIA_ASPECT_RATIO` chỉ để thăm dò.
-- Band MEDIA_TOP in-feed nuốt height thừa (min = plan size để validator đo
-  không đổi).
-- Overlay side-media: aspect < 0.85 **nghiêm ngặt**, panel ≤
-  1.3×W, share ≤ 0.56, cột media cao đúng aspect, rail ≥ 120dp.
+- **Main assets always use `MediaView`/`GADMediaView`.** `setImageView()` causes AdMob to reject requests with code 3. An image fallback is an `ImageView` child of MediaView.
+- **120dp applies only to video creatives.** Images use a 56/88/120dp ladder with a **48dp** floor (`MediaPolicyFloorPx`). If video does not fit, choose a layout **without media**: no undersized video, still image inside MediaView, or scrim. A 96dp slot on a real device **never displays video**.
+- **Do not insert custom views inside MediaView:** SDK-owned children do not survive binding. Ambient views are siblings behind it.
+- MediaView's black background is intentional; letterbox bands use the panel color and black is reserved for video.
+- Prefer left media; `MEDIA_RIGHT` has a 500 penalty and loses ties.
+- Scrim is the last option (penalty 6,000): FIT image with a cropped ambient fill dimmed 55% behind it, **one** `#B3000000` veil over the whole slot, and bottom-anchored text. Ambient is exclusive to scrim. `IsAllowedScrimOverlay` permits the scrim text block over media.
+- Video is never a background.
+- Do not hardcode an aspect-ratio fallback. Without a reported ratio, use the largest empty band meeting the floor; with a ratio, size the box accordingly, grow to actual bounds, and split slack equally during measurement. `DEFAULT_MEDIA_ASPECT_RATIO` is only a probe.
+- In-feed MEDIA_TOP consumes excess height; its minimum remains the planned size so validation measures consistently.
+- Overlay side-media requires aspect strictly <0.85, panel ≤1.3×W, share ≤0.56, media column height matching aspect, and rail ≥120dp.
 
-## B8. Layout side-media: biến thể đẹp không bao giờ được chật hơn bản gốc
+## B8. Side-media variants retain the original space budget
 
-Creative dọc + panel đủ thấp → media cột trái, mọi thứ vào rail phải —
-**MEDIA_LEFT thuần**. Media để thừa height → CTA (và có thể body) rơi xuống
-dưới — **MEDIA_LEFT có element ở dưới**. Biến thể thứ hai sinh ra để làm đẹp
-biến thể thứ nhất, nên:
+A portrait creative in a sufficiently short panel uses a left media column and a right rail: **plain MEDIA_LEFT**. When media leaves height available, CTA and possibly body move underneath: **MEDIA_LEFT with elements below**. The second variant improves appearance, so anything fitting the plain variant must also fit this variant.
 
-> Ad nào bày vừa ở bản thuần thì phải bày vừa ở bản có element ở dưới.
+With elements below, media stops bleeding to the left edge and aligns with the other elements. Deduct that inset from the existing budget instead of adding it:
 
-Có element ở dưới thì media bỏ tràn mép trái, bắt đầu cùng mép với mọi element
-— mép đó **cắt từ ngân sách cũ, không cộng thêm**:
-
-```
-x = (khe media ↔ rail) + (padding phải panel) = 2 × SideRailPadding(railOuterPlain)
-share = x / 3   (px nguyên, Android)
-dư 1 → khe media↔rail;  dư 2 → mép trái + mép phải (cặp cân)
-lòng rail = W − media − x   (cả hai bản, đúng từng pixel)
+```text
+x = (media-to-rail gap) + (panel right padding) = 2 × SideRailPadding(railOuterPlain)
+share = x / 3   (integer pixels on Android)
+remainder 1 → media-to-rail gap; remainder 2 → left and right edges (a balanced pair)
+rail interior = W − media − x   (both variants, pixel-exact)
 ```
 
-Nên `ConfigureResponsiveSideRail` nhận cùng đầu vào → cùng kết quả;
-`railScaleCap` đọc bề rộng cột **bản thuần**. Maintainer cần lưu ý: trong
-`sideRow` media width cố định, rail mang weight — padding-left cho `sideRow`
-mà không cắt từ ngân sách là trừ thẳng vào rail. Android
-`OverlayAdContentView` nhánh `if (sideMediaLayout)` (`sidePaddingBudget`,
-`sideRowLeftInsetPx`, `railGap`, `sideRowRightPadding`); iOS
-`ROOverlayAdContentView.mm` nhánh `if (_sideMediaLayout)`. Mọi thứ đo từ mép
-media cộng mép trái đó; badge Ad trong side-media **né media**, bám mép phải
-media, control trái đứng cạnh. Maintainer đối chiếu tổng padding trái, khe và
-padding phải với ngân sách `x` khi kiểm cây view.
+Identical `ConfigureResponsiveSideRail` inputs therefore produce identical results; `railScaleCap` reads the plain variant's column width. In `sideRow`, media has fixed width and the rail has weight: adding padding-left without deducting from the budget directly shrinks the rail. See Android `OverlayAdContentView`'s `if (sideMediaLayout)` branch (`sidePaddingBudget`, `sideRowLeftInsetPx`, `railGap`, `sideRowRightPadding`) and iOS `ROOverlayAdContentView.mm`'s `if (_sideMediaLayout)` branch. Measure everything from the media edge plus the left inset. The side-media Ad badge avoids media, follows its right edge, and sits beside the left control. Compare left padding + gap + right padding with budget `x` in view-tree checks.
 
-## B9. Padding ngang: một hằng số, ba nền tảng
+## B9. Horizontal padding across three platforms
 
-`5dp`: hai mép panel, margin element dưới, **trần** padding rail (thật =
-`max(2, min(5, railOuterWidth×3%))`). Ba mép của side-media có element dưới
-**không** lấy hằng này (B8).
+`5dp` applies to panel edges, margins for elements below, and the rail padding **cap**; actual rail padding is `max(2, min(5, railOuterWidth×3%))`. The three edges of side-media with elements below use B8 instead.
 
-| Nơi | Hằng số |
+| Platform | Constant |
 |---|---|
 | Android | `OverlayAdContentView.HORIZONTAL_PADDING_DP` |
 | iOS | `kROHorizontalPadding` |
 | Editor | `EditorAd.ContentHorizontalPaddingDp` |
 
-Ô in-feed: **padding 0** — chỉ còn thụt góc bo (B11) và dải badge khi phần tử
-trên cùng là chữ.
+In-feed slots have **zero padding**, apart from corner insets (B11) and the badge band when the top element is text.
 
-## B10. Overlay: sân media và né control
+## B10. Overlay media bounds and control avoidance
 
-Một câu: **media mọc từ stack lên, theo aspect (có báo; không báo =
-nguyên sân), trong sân cố định: hai bên không vượt lề 5dp đồng bộ; trần = mép trên panel; vươn vào dải control thì hai cột
-close/timer là tường. Nở tới tường đầu tiên; slack chỉ khi bị chặn ngang, chia
-đôi căn giữa.**
+Media grows upward from the stack, preserving a reported aspect ratio or filling the available area without one. Its fixed bounds are the shared 5dp side margins and panel top. In the control band, close/timer columns act as walls. Grow until the first wall; split horizontal blocking slack equally to center the result.
 
-- Bốn ứng viên: len khe hàng control trên / dưới hàng control trên /
-  len khe giữa hai control bám mép ngay dưới badge / dưới control mép. Chọn
-  media to nhất; control **di chuyển theo**; badge được đè, close/timer phải
-  né. Maintainer giữ nhánh `layoutUnrenderable` của Android và nhánh
-  last-resort của iOS khi không ứng viên nào chứa được sàn media. Half chạy
-  cùng maximizer.
-- **Chỉ tường nhìn thấy**; ứng viên control-mép bắt đầu `top = 0`.
-- **Cả hai vị trí close/timer là vật cản** dù nút nào đang hiện;
-  **không buffer**. Khoảng trống là [trái..phải] thật, căn giữa trong khoảng.
-- **Thang co chrome chạy cho cả hai format**; bộ sàn gọn là mặc
-  định của stacked-avoid nhưng **không xoá padding ngăn hàng**; icon đã bị tiêu thì settle không nở lại.
-- Margin media tính từ mép padding cột → trừ `paddingLeft`.
-- Half: **một resolver chiều cao** (`ResolveHalfScreenPanelHeight`), cover
-  dùng chung; panel đo chiều cao **nhận được**.
-- Panel thấp **tôn trọng ratio**: media → icon-hero → ticker (< 120dp) → nới
-  tới 48dp khi ticker cũng không vừa. Stacked half né dải control trước, co
-  CTA 44→36, icon 36→28, padding; chỉ đè media khi thật sự không vừa.
-- Maintainer kiểm `layoutUnrenderable` khi creative không vừa panel, kể cả
-  full-screen; control box là 30dp và close vẽ hai nét.
-- Maintainer chẩn đoán ad **đang hiện** bằng [cây view và log Android](Platforms/Android/README.md#chẩn-đoán-layout-trên-thiết-bị), đối chiếu panel, box, top, interval và slack trong mã tránh control.
+- Four candidates: between the top-row controls; below that row; between edge-anchored controls immediately under the badge; below edge controls. Choose the largest media and move controls accordingly. Badges may overlap; close/timer must be avoided. Retain Android `layoutUnrenderable` and iOS last-resort branches when no candidate meets the media floor. Half-screen uses the same maximizer.
+- Only visible walls count; edge-control candidates start at `top = 0`.
+- Both close/timer positions obstruct media regardless of which is visible, with **no buffer**. The available interval is the actual [left..right], and media is centered within it.
+- Chrome shrink ladders run for both formats. Compact floors are the stacked-avoid default but do not remove row-separating padding; once an icon is eliminated, settling must not enlarge it again.
+- Media margins are measured from the column padding edge; subtract `paddingLeft`.
+- Half-screen uses one height resolver (`ResolveHalfScreenPanelHeight`), shared by covers; measure the height the panel actually receives.
+- Short panels respect ratio: media → hero icon → ticker (<120dp) → allow growth to 48dp if even ticker does not fit. Stacked half-screen first avoids the control band, shrinking CTA 44→36, icon 36→28, and padding; overlap media only when necessary.
+- Check `layoutUnrenderable` when creatives do not fit, including full screen; control boxes are 30dp and close draws two strokes.
+- Diagnose a currently visible ad using the [Android view tree and logs](Platforms/Android/README.md#diagnosing-device-layouts), comparing panel, boxes, top, interval, and slack in control-avoidance code.
 
-## B11. Bo góc ô in-feed
+## B11. Rounded in-feed slots
 
-`InFeedAd.Settings.RoundCornerPx` là mặc định; **bán kính thật đi theo rect
-qua `Initialize(sizePx, roundCornerPx)` → `ConfigureSlot`** (unit ấm từ khởi
-động, ô đo sau). Kẹp ở nửa cạnh ngắn. Hình học: `d = ceil(r × (1 − 1/√2))`
-(`CornerInsetForRadius` / `kROCornerInsetRatio` / `EditorAd.inFeedCornerInsetRatio`).
+`InFeedAd.Settings.RoundCornerPx` is the default; the actual radius follows the rectangle through `Initialize(sizePx, roundCornerPx)` → `ConfigureSlot`, allowing the unit to warm at startup before slots are measured. Clamp to half the short side. Geometry is `d = ceil(r × (1 − 1/√2))` (`CornerInsetForRadius` / `kROCornerInsetRatio` / `EditorAd.inFeedCornerInsetRatio`).
 
-- Layout thường: **nội dung thụt vào chạm khít góc bo** — cột ngoài tiêu khoản
-  thụt làm padding; engine đo media theo `ContentWidth/Height`.
-- Scrim: **ảnh nền phủ hết ô và bị cung cắt** (`clipToOutline` /
-  `clipsToBounds`), cột ngoài không thụt, khối chữ tự lùi.
-- **Thụt là SÀN, không cộng**: `scrimPad = max(padding ô, cornerInset)`; badge
-  `edgeInset = max(CONTENT_EDGE_INSET_PX, cornerInset)`.
-- Badge trên root, tự mang thụt, mọi template kể cả scrim.
-- Màu trong suốt vẫn clip.
-- Developer đổi bán kính từ đơn vị canvas sang px trước khi truyền cho pack.
+- Ordinary layouts inset content to touch the rounded corner; the outer column spends the inset as padding and the engine measures media using `ContentWidth/Height`.
+- Scrim backgrounds fill the whole slot and are arc-clipped (`clipToOutline` / `clipsToBounds`). The outer column has no inset; the text block supplies its own.
+- Insets are floors, not additions: `scrimPad = max(slot padding, cornerInset)`; badge `edgeInset = max(CONTENT_EDGE_INSET_PX, cornerInset)`.
+- The badge belongs to root and supplies its own inset in every template, including scrim.
+- Transparent colors still clip.
+- Convert radii from canvas units to pixels before passing them to the package.
 
-## B12. Badge Ad và AdChoices
+## B12. Ad attribution and AdChoices
 
-- Maintainer giữ nhãn attribution đúng `Ad`, luôn hiện cùng quảng cáo.
-- Maintainer giữ AdChoices do SDK vẽ và click; `ADCHOICES_TOP_RIGHT` chọn góc, không điều khiển khoảng thụt.
-- Maintainer giữ padding NativeAdView và margin bù của nội dung Android khi chỉnh AdChoices in-feed; setAdChoicesView không bảo đảm dời dấu SDK.
-- Maintainer giữ chỉnh constraint của GADNativeAdAttributionView trên iOS khi inset in-feed, bỏ qua frame của view do Auto Layout quản.
-- Maintainer kiểm log `In-feed AdChoices` và cây view khi nâng GMA; cấu trúc lớp overlay nội bộ SDK không có hợp đồng ổn định.
-- Developer kiểm riêng AdChoices overlay trên thiết bị; Editor chỉ vẽ glyph đại diện 15dp.
+Retain the exact attribution label `Ad` and always show it with the ad. Keep SDK-rendered/clickable AdChoices; `ADCHOICES_TOP_RIGHT` selects the corner, not its inset. Preserve NativeAdView padding and compensating Android content margins when changing in-feed AdChoices: setAdChoicesView does not guarantee movement of the SDK mark. On iOS adjust GADNativeAdAttributionView constraints for in-feed insets instead of frames controlled by Auto Layout. Check `In-feed AdChoices` logs and view trees when upgrading GMA; internal SDK overlay structure has no stable contract. Developers verify AdChoices overlays on devices; Editor shows only a representative 15dp glyph.
 
-## B13. Slot in-feed: xoay vòng, dwell, watchdog
+## B13. In-feed rotation, dwell, and watchdogs
 
-Xoay theo **số lần xuất hiện**; `DWELL_REFRESH_INTERVAL_MS` 30s chỉ cho slot
-không bao giờ ẩn.
+Rotate by **appearances**; `DWELL_REFRESH_INTERVAL_MS` of 30s applies only to slots that never hide.
 
-- **Liếc không phải lượt**: `MIN_DWELL_MS` 4s trước khi hide được
-  xoay; `MIN_SWAP_INTERVAL_MS` 3s giãn đổi.
-- **Xoay trong lúc ẩn**, sau khi frame commit hide (post từ frame callback).
-- **Foreground là resume, không phải rotation**: chỉ present slot
-  trống; đọc tuổi ad bằng elapsed real time ở đây.
-- Activity nền: window không vẽ → chờ foreground, không coi là lỗi.
-- Watchdog 1s: materializing kẹt (`MATERIALIZING_ENTRY_TIMEOUT_MS` 20s, lưới
-  cuối); active không bao giờ visible (`ACTIVE_ENTRY_VISIBILITY_TIMEOUT_MS` 3s,
-  chỉ khi có Show đang chờ — prefetch lúc feed ẩn không được vứt).
-- Hẹn giờ hết hạn arm **tại nơi entry ra đời**.
-- Show khi chưa sẵn sàng → re-arm delay hiện tại, không tính hỏng; slot hỏng
-  display liên tục đi qua backoff.
+- A glance does not count: require `MIN_DWELL_MS` 4s before hide qualifies for rotation; `MIN_SWAP_INTERVAL_MS` 3s spaces swaps.
+- Rotate while hidden, after the hide frame commits, posting from the frame callback.
+- Foreground means resume, not rotation: present only empty slots and read ad age using elapsed real time there.
+- Background Activities cannot draw windows: wait for foreground instead of reporting failure.
+- The 1s watchdog covers stuck materialization (`MATERIALIZING_ENTRY_TIMEOUT_MS` 20s, the final safety net) and active entries that never become visible (`ACTIVE_ENTRY_VISIBILITY_TIMEOUT_MS` 3s, only with a pending Show; do not discard prefetch while the feed is hidden).
+- Arm expiration where the entry is created.
+- Show before readiness re-arms the current delay without counting a failure; repeated display failures use backoff.
