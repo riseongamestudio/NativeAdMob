@@ -13,7 +13,7 @@ namespace RiseOn.NativeAdMob.Tests {
             var owner = PackageInfo.FindForAssembly(typeof(FullScreenAd).Assembly);
             Assert.That(owner, Is.Not.Null);
             Assert.That(owner.name, Is.EqualTo("com.riseon.nativeadmob"));
-            Assert.That(owner.version, Is.EqualTo("3.0.0"));
+            Assert.That(owner.version, Is.EqualTo("2.1.2"));
             var registered = PackageInfo.GetAllRegisteredPackages().ToDictionary(p => p.name);
             var seen = new HashSet<string>();
             var pending = new Stack<string>();
