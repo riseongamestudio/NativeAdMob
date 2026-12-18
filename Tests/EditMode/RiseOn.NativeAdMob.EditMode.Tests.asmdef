@@ -1,19 +1,19 @@
 {
-    "name": "RiseOn.NativeAdMob.EditMode.Tests",
-    "references": [
-        "RiseOn.NativeAdMob",
-        "RiseOn.NativeAdMob.Editor",
-        "UnityEngine.UI"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "defineConstraints": [
-        "ODIN_INSPECTOR"
-    ],
-    "optionalUnityReferences": [
-        "TestAssemblies"
-    ],
-    "autoReferenced": false,
-    "rootNamespace": "RiseOn.NativeAdMob.EditMode.Tests"
+  "name": "RiseOn.NativeAdMob.EditMode.Tests",
+  "references": [
+    "RiseOn.NativeAdMob",
+    "RiseOn.NativeAdMob.Editor",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false,
+  "rootNamespace": "RiseOn.NativeAdMob.EditMode.Tests"
 }

@@ -1,19 +1,19 @@
 {
-    "name": "RiseOn.NativeAdMob.Editor",
-    "rootNamespace": "RiseOn.NativeAdMob.Editor",
-    "references": [
-        "RiseOn.NativeAdMob"
-    ],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "ODIN_INSPECTOR",
-        "UNITY_EDITOR"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.NativeAdMob.Editor",
+  "rootNamespace": "RiseOn.NativeAdMob.Editor",
+  "references": [
+    "RiseOn.NativeAdMob"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4",
+    "UNITY_EDITOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }
