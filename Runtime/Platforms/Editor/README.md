@@ -2,7 +2,7 @@
 
 Developers use Play Mode to see representative layouts immediately on Show. Preview does not simulate networking, dwell, retry, or ad rotation. Maintainers keep representative stacked overlay and media-top/scrim in-feed layouts, verify native layout on devices, and align shared padding, tiers, icons, media, corner radii, and badges with Android/iOS.
 
-Keep the preview assembly a runtime assembly with `includePlatforms: []` and constraints `ODIN_INSPECTOR_4`, `UNITY_EDITOR`. Unity cannot AddComponent preview components if this assembly becomes editor-only. Android and IOS assemblies compile in the Editor, but only the preview bootstrap registers the platform during Editor Play Mode.
+Keep the preview assembly a runtime assembly with `includePlatforms: []` and constraints `ODIN_INSPECTOR_4_1`, `UNITY_EDITOR`. Unity cannot AddComponent preview components if this assembly becomes editor-only. Android and IOS assemblies compile in the Editor, but only the preview bootstrap registers the platform during Editor Play Mode.
 
 Developers interact with close, CTA, media, icons, and AdChoices through UIDocument; drawing remains uGUI with the existing close and rating sprites. The package creates no EventSystem or input module.
 
