@@ -51,7 +51,7 @@ Developers can retain the package in desktop/WebGL builds. These Players log one
     }
   ],
   "dependencies": {
-    "com.riseon.nativeadmob": "2.1.2"
+    "com.riseon.nativeadmob": "2.1.3"
   }
 }
 ```

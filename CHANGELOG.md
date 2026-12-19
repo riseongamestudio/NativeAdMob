@@ -4,6 +4,12 @@ All significant changes to `com.riseon.nativeadmob` are recorded here. The forma
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-19
+
+### Fixed
+
+- Require and declare the single Odin Inspector 4.1 symbol (ODIN_INSPECTOR_4_1) across runtime, platform, editor, validation and test assemblies.
+
 ## [2.1.2] - 2026-12-16
 
 ### Changed
