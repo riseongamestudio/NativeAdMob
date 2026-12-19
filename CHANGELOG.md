@@ -2,17 +2,21 @@
 
 All significant changes to `com.riseon.nativeadmob` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with [Semantic Versioning](https://semver.org/).
 
-## [2.1.3] - 2026-12-19
+## [Unreleased]
+
+## [2.1.4] - 2026-12-19
+
+- Republish with the Odin 4.1 release tooling pin.
+
+## [2.1.4] - 2026-12-19
 
 - Require Odin Inspector 4.1 with `ODIN_INSPECTOR_4_1` and Unity 6000.7.
-
-## [Unreleased]
 
 ## [2.1.2] - 2026-12-16
 
 ### Changed
 
-- Installation examples target `com.riseon.nativeadmob@2.1.3`; package documentation is now in English. Package ID, namespace, assembly names, public API and serialized fields remain unchanged.
+- Installation examples target `com.riseon.nativeadmob@2.1.4`; package documentation is now in English. Package ID, namespace, assembly names, public API and serialized fields remain unchanged.
 
 ### Fixed
 
