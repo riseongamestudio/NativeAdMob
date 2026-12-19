@@ -22,7 +22,7 @@ Keep immediate previews with representative layouts; they do not simulate networ
 
 ## Installation requirements
 
-Use Unity 6000.3 or later and Odin Inspector; every package assembly requires `ODIN_INSPECTOR`, except Requirements, which reports missing Odin. The package does not call Odin APIs, but RiseOn packages share installation requirements. Ads/covers run on Android/iOS and preview runs in the Editor. Desktop/WebGL builds may retain the package: one unsupported error is logged at startup per session, and ad/cover calls have no effect or repeated platform errors. Select Standard Google Mobile Ads SDK for Android in Project Settings > RiseOn > Native AdMob.
+Use Unity 6000.7.0f1 or later and Odin Inspector; every package assembly requires `ODIN_INSPECTOR_4_1`, except Requirements, which reports missing Odin. The package does not call Odin APIs, but RiseOn packages share installation requirements. Ads/covers run on Android/iOS and preview runs in the Editor. Desktop/WebGL builds may retain the package: one unsupported error is logged at startup per session, and ad/cover calls have no effect or repeated platform errors. Select Standard Google Mobile Ads SDK for Android in Project Settings > RiseOn > Native AdMob.
 
 Maintainers preserve the following layout decisions when changing the engine.
 

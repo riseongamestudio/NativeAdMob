@@ -2,13 +2,17 @@
 
 All significant changes to `com.riseon.nativeadmob` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with [Semantic Versioning](https://semver.org/).
 
+## [2.1.3] - 2026-12-19
+
+- Require Odin Inspector 4.1 with `ODIN_INSPECTOR_4_1` and Unity 6000.7.
+
 ## [Unreleased]
 
 ## [2.1.2] - 2026-12-16
 
 ### Changed
 
-- Installation examples target `com.riseon.nativeadmob@2.1.2`; package documentation is now in English. Package ID, namespace, assembly names, public API and serialized fields remain unchanged.
+- Installation examples target `com.riseon.nativeadmob@2.1.3`; package documentation is now in English. Package ID, namespace, assembly names, public API and serialized fields remain unchanged.
 
 ### Fixed
 
@@ -73,7 +77,7 @@ All significant changes to `com.riseon.nativeadmob` are recorded here. The forma
 
 ### Changed
 
-- Require Unity 6000.3 or later and Odin Inspector. Requirements reports missing Odin; other assemblies are gated.
+- Require Unity 6000.7.0f1 or later and Odin Inspector. Requirements reports missing Odin; other assemblies are gated.
 - Ad functionality targets Android/iOS; Android requires Standard Google Mobile Ads SDK. Project Settings > RiseOn > Native AdMob reports Next-Gen and offers a button to select Standard.
 - `OnAdPaid` provides `AdInfo`, whose constructor is internal. External code constructing it must use game-owned revenue data or callback results; there is no old-constructor shim.
 - Rename assembly/rootNamespace/namespace `RiseOn.NativeAdMob.iOS` to `RiseOn.NativeAdMob.IOS`; update named references, IVT, and consumer assembly-qualified type names. Asmdef GUIDs are unchanged, so GUID references need no changes. IOS types are internal with no serialized fields; consumers review their own reflection/type strings and serialized data, without MovedFrom/aliases.

@@ -1,9 +1,9 @@
 {
   "name": "com.riseon.nativeadmob",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "displayName": "Native AdMob",
   "description": "Native AdMob ads for Unity with full-screen, half-screen (collapsible) and in-feed layouts.",
-  "documentationUrl": "https://github.com/riseongamestudio/NativeAdMob/blob/v2.1.2/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/NativeAdMob/blob/v2.1.3/README.md",
   "author": {
     "name": "RiseOn"
   },
@@ -12,7 +12,7 @@
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.uielements": "1.0.0"
   },
-  "unity": "6000.3",
+  "unity": "6000.7",
   "repository": {
     "type": "git",
     "url": "https://github.com/riseongamestudio/NativeAdMob.git"

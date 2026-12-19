@@ -23,7 +23,7 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 
 | Dependency | Installation | Purpose |
 |---|---|---|
-| Unity 6000.3 or later | Unity Hub | Minimum supported Unity version |
+| Unity 6000.7.0f1 or later | Unity Hub | Minimum supported Unity version |
 | Odin Inspector | Install a licensed Sirenix copy | All package assemblies require Odin; Requirements reports its absence |
 | `com.google.ads.mobile` 11.5.0 | Installed through `package.json`; OpenUPM needs scope `com.google` | Google Mobile Ads Unity plugin, including native Android `play-services-ads` and iOS pod `Google-Mobile-Ads-SDK` |
 | `com.unity.ugui` 2.0.0 | Installed through `package.json` | Editor preview |
@@ -51,7 +51,7 @@ Developers can retain the package in desktop/WebGL builds. These Players log one
     }
   ],
   "dependencies": {
-    "com.riseon.nativeadmob": "2.1.2"
+    "com.riseon.nativeadmob": "2.1.3"
   }
 }
 ```
