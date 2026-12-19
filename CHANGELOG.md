@@ -4,6 +4,10 @@ All significant changes to `com.riseon.nativeadmob` are recorded here. The forma
 
 ## [Unreleased]
 
+## [2.1.6] - 2026-12-19
+
+- Align package self-install documentation with the Unity 6.7 Odin 4.1 release.
+
 ## [2.1.5] - 2026-12-19
 
 - Declare Unity 6000.7.0f1 metadata for the Odin 4.1 package.
