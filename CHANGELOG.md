@@ -4,6 +4,10 @@ All significant changes to `com.riseon.nativeadmob` are recorded here. The forma
 
 ## [Unreleased]
 
+## [2.1.7] - 2026-12-19
+
+- Pin Unity UGUI 2.7.0 for Unity 6000.7.
+
 ## [2.1.6] - 2026-12-19
 
 - Align package self-install documentation with the Unity 6.7 Odin 4.1 release.
