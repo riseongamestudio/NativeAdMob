@@ -8,9 +8,9 @@ Integrators read the [root README](../README.md) for installation and placement 
 
 ## A11. Game integration
 
-Marshal callbacks to the player loop before calling Unity APIs that require the main thread. The package retains native threads: Android dispatches on a HandlerThread, iOS retains the callback thread, and Editor callbacks are synchronous. Compute Unity-dependent data in advance and pass the results into native callbacks.
+Events and callbacks arrive on Unity's main thread. With `RaisesEventsOnNativeThread` they stay on the native one (Android dispatches on a HandlerThread, iOS retains the callback thread, Editor callbacks are synchronous), so compute Unity-dependent data in advance.
 
-Call `FullScreenCover.Hide()` from a callback independent of the player loop on every terminal display path, including display failure. Full-screen covers pause Unity; coroutines, Update, and callbacks posted to Unity cannot remove them while the loop is paused. Use `HalfScreenCover` with ratio 1 for full-screen coverage without pausing. Show half-screen covers before half-screen ads to retain window order on both platforms. Keep game Canvases in 0–9999; preview/cover uses the native band 30000–32767, configurable on the Native AdMob page; see the Editor README.
+A pack overlay ad removes the full-screen cover when its show ends, unless `RaisesEventsOnNativeThread` is set. Otherwise call `FullScreenCover.Hide()` from a callback independent of the player loop on every terminal display path, including display failure. Full-screen covers pause Unity; coroutines, Update, and callbacks posted to Unity cannot remove them while the loop is paused. Use `HalfScreenCover` with ratio 1 for full-screen coverage without pausing. Show half-screen covers before half-screen ads to retain window order on both platforms. Keep game Canvases in 0–9999; preview/cover uses the native band 30000–32767, configurable on the Native AdMob page; see the Editor README.
 
 Keep one `InFeedAd` per ad unit, call `Initialize` before using slots, and `Dispose` when dropping the unit. Each `onDisplayed` belongs to its `Item.Show`; hide, reinitialize, and dispose cancel pending callbacks. Late callbacks must not complete new shows, and callbacks run once. Do not add a retry loop over the package's native retry.
 

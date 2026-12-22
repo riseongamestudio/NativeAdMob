@@ -11,7 +11,7 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 - [Overview](#overview)
 - [Quick start](#quick-start)
   - [Create a placement](#create-a-placement)
-  - [Native-thread callbacks](#native-thread-callbacks)
+  - [Callback thread](#callback-thread)
   - [Covers](#covers)
   - [In-feed slots](#in-feed-slots)
   - [Editor](#editor)
@@ -121,14 +121,16 @@ if (interstitial.IsReady()) interstitial.Show();
 - Set `CacheSize = 2` for placements that display a second ad as soon as the first closes.
 - `CloseSettings` controls cooldown (`Cooldown`), button side (`CloseSide`), timer side (`TimerSide`), and whether closing opens the advertised destination (`RedirectOnClose`); change it later with `SetClose`.
 
-### Native-thread callbacks
+### Callback thread
 
-All package events arrive on native threads, **not** Unity's thread. Marshal Unity work to the main thread yourself (`UniTask.Post`, `SynchronizationContext`, etc.). Compute values needed by callbacks beforehand; do not rely on a posted main-thread command to produce them.
+Events and `onDisplayed` callbacks arrive on Unity's main thread, in the order native reported them. Unity is paused while a full-screen ad or cover is up, so they arrive once it resumes.
+
+Set `RaisesEventsOnNativeThread = true` on a placement only to act while Unity is still paused, such as showing the next ad of a chain under the cover. All of its events and callbacks then arrive on the native thread, where the handler must not touch Unity.
 
 ### Covers
 
 - Half screen: call `HalfScreenCover.Show(color, heightRatio)` **before** showing a `HalfScreenAd` with the same `HeightRatio`; remove the cover when the ad finishes.
-- Full screen: call `FullScreenCover.Show()` first, typically between chained ads. This pauses Unity, so call `Hide()` from a thread independent of the player loop, normally the ad SDK's own callback. Every terminal path, including display failure, must remove the cover.
+- Full screen: call `FullScreenCover.Show()` first, typically between chained ads. This pauses Unity. An overlay ad of this pack removes the cover itself when its show ends or fails, unless `RaisesEventsOnNativeThread` is set; then, or with another SDK's ad, call `Hide()` from its native callback on every terminal path, including display failure.
 
 ### In-feed slots
 

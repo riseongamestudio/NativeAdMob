@@ -4,6 +4,8 @@ All significant changes to `com.riseon.nativeadmob` are recorded here. The forma
 
 ## [Unreleased]
 
+- **Breaking:** ad events and callbacks now arrive on Unity's main thread; `RaisesEventsOnNativeThread` keeps a placement on the native thread.
+
 ## [2.1.7] - 2026-12-19
 
 - Pin Unity UGUI 2.7.0 for Unity 6000.7.

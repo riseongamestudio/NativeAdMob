@@ -194,16 +194,15 @@ namespace RiseOn.NativeAdMob {
         void IOverlayAdCallbacks.OnShowNotReady() {}
 
         void IOverlayAdCallbacks.OnDisplayed() {
-            DispatchFromNative(() => {
-                InvokeSafely(OnAdDisplayed);
-                // The replacement starts the moment this ad reaches the
-                // screen, so the next placement finds one waiting instead
-                // of a load that only began when this ad closed.
-                Load();
-            });
+            DispatchFromNative(() => InvokeSafely(OnAdDisplayed));
+            // The replacement starts the moment this ad reaches the screen, so
+            // the next placement finds one waiting instead of a load that only
+            // began when this ad closed.
+            Load();
         }
 
         void IOverlayAdCallbacks.OnDisplayFailed(int errorCode, string errorMessage) {
+            UncoverBeforeMainThread();
             DispatchFromNative(() => RaiseDisplayFailed(errorCode, errorMessage));
         }
 
@@ -213,14 +212,17 @@ namespace RiseOn.NativeAdMob {
           , bool adConsumed
           , int cachedCount) {
             if (!TryTakeShow(this, showId, cachedCount)) return;
+            UncoverBeforeMainThread();
 
-            // Listeners must fully return before the consumed ad starts its
-            // automatic replacement load.
-            if (string.IsNullOrEmpty(errorMessage)) {
-                InvokeSafely(OnAdHidden);
-            } else {
-                RaiseDisplayFailed(ShowRejectedCode, errorMessage);
-            }
+            // A handler on the native thread returns before the consumed ad starts
+            // its replacement load; one on Unity's thread may run much later.
+            Deliver(() => {
+                if (string.IsNullOrEmpty(errorMessage)) {
+                    InvokeSafely(OnAdHidden);
+                } else {
+                    RaiseDisplayFailed(ShowRejectedCode, errorMessage);
+                }
+            });
             if (adConsumed) Load();
 
             // Settle show ownership and cache readiness under the same lock.
@@ -238,12 +240,18 @@ namespace RiseOn.NativeAdMob {
             }
         }
 
-        private void RaiseDisplayFailed(int errorCode, string errorMessage) {
-            var handler = OnAdDisplayFailed;
-            if (handler == null) return;
+        // Unity is paused behind a full-screen cover, so a handler waiting for its
+        // thread could never take the cover down.
+        private void UncoverBeforeMainThread() {
+            if (!RaisesEventsOnNativeThread) FullScreenCover.Hide();
+        }
 
+        private void RaiseDisplayFailed(int errorCode, string errorMessage) {
             AdError error = new(errorCode, errorMessage);
-            InvokeSafely(() => handler(error));
+            Deliver(() => {
+                var handler = OnAdDisplayFailed;
+                if (handler != null) InvokeSafely(() => handler(error));
+            });
         }
     }
 }

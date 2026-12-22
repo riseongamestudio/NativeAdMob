@@ -8,7 +8,7 @@ namespace RiseOn.NativeAdMob {
     /// </b> A paused Unity runs no C#, and <see cref="Hide"/> is a C# call - so a hide routed through the player loop (Update, a coroutine, UniTask.Post, an SDK callback marshaled to the main thread) never arrives, and the screen stays black for good with back deliberately swallowed.<br/>
     /// Only a force-stop clears it.<br/>
     /// The call itself is fine from any thread; it is the SCHEDULING that must stay off the loop.<br/>
-    /// Every show completion, including display failure, must call Hide from a callback that runs independently of the Unity player loop.</para><br/>
+    /// An overlay ad of this pack does that itself unless its RaisesEventsOnNativeThread is set; every other show completion, including display failure, must call Hide from a callback that runs independently of the Unity player loop.</para><br/>
     /// <para>A full-screen ad opened on top raises its own pause request anyway - the two are OR'd, so the second ask changes nothing while this cover is up, and the game still stops if the cover comes down first.</para><br/>
     /// <para>For a cover with no pause and no such rule, use <see cref="HalfScreenCover"/> - at a ratio of 1 for the whole screen.<br/>
     /// It is a window rather than an Activity, so Unity keeps running and Hide is always reachable.</para><br/>

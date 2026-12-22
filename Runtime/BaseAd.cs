@@ -37,15 +37,24 @@ namespace RiseOn.NativeAdMob {
         }
 
 
-        // Native calls back on its own thread and this pack leaves it
-        // there, the way the AdMob SDK does: a listener that needs Unity's
-        // thread says so itself. Marshaling here would push every caller a
-        // frame late whether they needed it or not.
+        /// <summary>
+        /// Events and show callbacks arrive on Unity's main thread.<br/>
+        /// Set true only to act the moment native reports, while Unity may be paused behind a full-screen ad or cover: every one of them then arrives on the native thread and the handler must not touch Unity.
+        /// </summary>
+        public bool RaisesEventsOnNativeThread { get; set; }
+
         private protected void DispatchFromNative(Action callback) {
-            lock (nativeAdStateLock) {
-                if (releasedManaged) return;
-            }
-            InvokeSafely(callback);
+            Deliver(() => {
+                lock (nativeAdStateLock) {
+                    if (releasedManaged) return;
+                }
+                InvokeSafely(callback);
+            });
+        }
+
+        private protected void Deliver(Action callback) {
+            if (RaisesEventsOnNativeThread) callback();
+            else MainThread.Run(callback);
         }
 
         // The native side reports one completion carrying a code. The two
