@@ -23,32 +23,24 @@ Package `com.riseon.nativeadmob`, namespace `RiseOn.NativeAdMob`.
 
 | Dependency | Installation | Purpose |
 |---|---|---|
-| Unity 6000.7.0f1 or later | Unity Hub | Minimum supported Unity version |
-| Odin Inspector | Install a licensed Sirenix copy | All package assemblies require Odin; Requirements reports its absence |
-| `com.google.ads.mobile` 11.5.0 | Installed through `package.json`; OpenUPM needs scope `com.google` | Google Mobile Ads Unity plugin, including native Android `play-services-ads` and iOS pod `Google-Mobile-Ads-SDK` |
-| `com.unity.ugui` 2.0.0 | Installed through `package.json` | Editor preview |
-| `com.unity.modules.uielements` 1.0.0 | Installed through `package.json` | UI Toolkit preview interaction |
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.google.ads.mobile` | Automatic, OpenUPM registry | Google Mobile Ads SDK |
+| `com.unity.ugui` | Automatic, Unity registry | Editor preview |
+| `com.unity.modules.uielements` | Automatic, built into Unity | Preview interaction |
 
-Developers can retain the package in desktop/WebGL builds. These Players log one error at startup per session; ads and covers have no effect and subsequent calls do not repeat platform errors. Editor preview remains available. Android builds must select Standard Google Mobile Ads SDK in Project Settings > RiseOn > Native AdMob (`Project/RiseOn/NativeAdMob`); the validator checks the Android SDK configuration.
+Desktop and WebGL builds log one error at startup and show no ads. Android builds must select **Standard Google Mobile Ads SDK** in **Project Settings > RiseOn > Native AdMob**; the validator checks it.
 
 ## Installation
 
-**RiseOn registry** (recommended): add RiseOn scope `com.riseon` and OpenUPM scope `com.google` (for Google Mobile Ads) to `Packages/manifest.json`, then add the package:
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    {
-      "name": "RiseOn",
-      "url": "https://upm.riseongamestudio.com",
-      "scopes": ["com.riseon"]
-    },
-    {
-      "name": "OpenUPM",
-      "url": "https://package.openupm.com",
-      "scopes": ["com.google"]
-    }
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google"] }
   ],
   "dependencies": {
     "com.riseon.nativeadmob": "2.1.7"
@@ -57,29 +49,11 @@ Developers can retain the package in desktop/WebGL builds. These Players log one
 ```
 <!-- /riseon:self-install -->
 
-**Git URL**: *Package Manager → + → Add package from git URL*:
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/NativeAdMob.git`. Keep the registries above: the dependencies come from them.
 
-```text
-https://github.com/riseongamestudio/NativeAdMob.git
-```
+Local: set the dependency to a `file:` path, `"com.riseon.nativeadmob": "file:D:/path/to/NativeAdMob"`. Keep the registries above: the dependencies come from them.
 
-Git installations still need a registry such as OpenUPM for Google Mobile Ads; Package Manager does not resolve Git dependencies automatically.
-
-**Local directory**: add the package to `Packages/manifest.json`:
-
-```json
-{
-  "dependencies": {
-    "com.riseon.nativeadmob": "file:D:/path/to/NativeAdMob"
-  }
-}
-```
-
-Retain the dependency registries for local installations. Read API changes in [CHANGELOG.md](CHANGELOG.md) when upgrading.
-
-Interactive previews use UIDocument without an EventSystem; drawing retains uGUI and the close sprite. Set **Preview Order** on the Native AdMob page: preview/cover defaults are 30000–30004, above game Canvas orders 0–9999. Click **Create preview settings** to persist the order; opening the page creates no file.
-
-Editor ratings use full/half/outlined sprites. Android/iOS in-feed ratings use antialiased native vectors.
+Previews use UIDocument and need no EventSystem. **Preview Order** on the Native AdMob page sets their sorting order (default 30000 to 30004). Click **Create preview settings** to save it.
 
 ## Overview
 
