@@ -76,18 +76,22 @@ Create one placement instance at startup, after Google Mobile Ads initialization
 using RiseOn.NativeAdMob;
 using UnityEngine;
 
-var interstitial = new FullScreenAd(new FullScreenAd.Settings {
-    AdUnitId        = "ca-app-pub-xxxxxxxx/yyyyyyyy",
-    BackgroundColor = Color.black,
-    Format          = "interstitial",                 // Placement name included in every OnAdPaid
-    Close           = new CloseSettings { Cooldown = 3 },
-});
-interstitial.OnAdPaid   += info => LogRevenue(info.Format, info.Value, info.Currency);
-interstitial.OnAdHidden += OnInterstitialClosed;
-interstitial.Load();      // Call once; the package reloads and retries automatically.
+public sealed class InterstitialExample : MonoBehaviour {
+    private void Start() {
+        var interstitial = new FullScreenAd(new FullScreenAd.Settings {
+            AdUnitId        = "ca-app-pub-xxxxxxxx/yyyyyyyy",   // your ad unit
+            BackgroundColor = Color.black,
+            Format          = "interstitial",                   // placement name, included in every OnAdPaid
+            Close           = new CloseSettings { Cooldown = 3 },
+        });
+        interstitial.OnAdPaid   += info => Debug.Log($"{info.Format}: {info.Value} {info.Currency}");
+        interstitial.OnAdHidden += () => Debug.Log("closed");
+        interstitial.Load();      // call once; the package reloads and retries by itself
 
-// Show when needed.
-if (interstitial.IsReady()) interstitial.Show();
+        // Show when needed.
+        if (interstitial.IsReady()) interstitial.Show();
+    }
+}
 ```
 
 - Display results arrive through `OnAdDisplayed`, `OnAdDisplayFailed`, and `OnAdHidden`.
@@ -109,15 +113,22 @@ Set `RaisesEventsOnNativeThread = true` on a placement only to act while Unity i
 ### In-feed slots
 
 ```csharp
-var feed = new InFeedAd(new InFeedAd.Settings {
-    AdUnitId  = "ca-app-pub-xxxxxxxx/zzzzzzzz",
-    SlotCount = 3,
-});
+using RiseOn.NativeAdMob;
+using UnityEngine;
 
-feed.Initialize(new Vector2Int(widthPx, heightPx), roundCornerPx: 24);  // Call after measuring the slot and again when it resizes.
-feed[0].SetPosition(new Vector2Int(xPx, yPxFromTop));                   // Pixels, top-left origin.
-feed[0].Show();
-feed[0].Hide();                                                       // When the slot leaves the viewport.
+public sealed class InFeedExample : MonoBehaviour {
+    public void Place(int widthPx, int heightPx, int xPx, int yPxFromTop) {
+        var feed = new InFeedAd(new InFeedAd.Settings {
+            AdUnitId  = "ca-app-pub-xxxxxxxx/zzzzzzzz",   // your ad unit
+            SlotCount = 3,
+        });
+
+        feed.Initialize(new Vector2Int(widthPx, heightPx), roundCornerPx: 24);  // after measuring the slot, and on resize
+        feed[0].SetPosition(new Vector2Int(xPx, yPxFromTop));                   // pixels, top-left origin
+        feed[0].Show();
+        feed[0].Hide();                                                         // when the slot leaves the viewport
+    }
+}
 ```
 
 - In-feed loading starts at creation; create it early so the first slot can have an ad ready.
