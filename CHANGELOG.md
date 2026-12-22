@@ -2,7 +2,7 @@
 
 All significant changes to `com.riseon.nativeadmob` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-23
 
 - **Breaking:** ad events and callbacks now arrive on Unity's main thread; `RaisesEventsOnNativeThread` keeps a placement on the native thread.
 - The Android library compiles with the game's own SDK version, so a fresh Unity install needs no extra Android platform.

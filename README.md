@@ -43,7 +43,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google"] }
   ],
   "dependencies": {
-    "com.riseon.nativeadmob": "2.1.7"
+    "com.riseon.nativeadmob": "3.0.0"
   }
 }
 ```
